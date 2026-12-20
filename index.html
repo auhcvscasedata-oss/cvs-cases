@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="心外統計">
+<title>心臟外科個案統計系統</title>
+<meta name="claude:search" content="手機優先的心臟外科病例登錄與衛材管理系統，分 OPEN HEART、ECMO、TAVI 三類病例，以點選標籤與數量加減按鈕填表，並管理耗材待申請、叫貨單、到貨與盤點。底部分頁列、卡片式清單，類似醫院內部的病例登錄 App。">
+<style>
+:root{
+  --bg:#f2f5f8;--card:#fff;--ink:#13212b;--mut:#5c6d7a;--line:#dfe6ec;--soft:#f6f9fb;
+  --pri:#0f5c7a;--pri2:#e2eff5;--pri3:#0b4760;
+  --ok:#157347;--okbg:#e4f4ea;--bad:#b42318;--badbg:#fdecea;--warn:#8a5300;--warnbg:#fff3dc;
+  --r:14px;--tab:62px;--safe:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7fb8d1;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* 上方標題列 */
+.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
+.top h1{font-size:19px;margin:0;flex:1;font-weight:800;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .icon-btn{color:#fff;background:rgba(255,255,255,.14);border:0}
+.icon-btn{width:42px;height:42px;border-radius:12px;display:inline-grid;place-items:center;border:1px solid var(--line);background:#fff;flex:none}
+.icon-btn svg{width:22px;height:22px}
+
+main{padding:14px 14px calc(var(--tab) + 96px + var(--safe));max-width:1120px;margin:0 auto}
+
+/* 底部分頁（手機）／左側選單（電腦） */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tab) + var(--safe));padding-bottom:var(--safe)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut);position:relative}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-current=page]{color:var(--pri);font-weight:800}
+.tabbar .dot{position:absolute;top:7px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.brand{display:none}
+
+.fab{position:fixed;right:18px;bottom:calc(var(--tab) + 18px + var(--safe));z-index:25;height:56px;padding:0 22px 0 18px;border-radius:28px;border:0;background:var(--pri);color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(15,92,122,.35)}
+.fab svg{width:24px;height:24px}
+
+@media(min-width:900px){
+  body{padding-left:220px}
+  .tabbar{top:0;right:auto;width:220px;height:auto;border-top:0;border-right:1px solid var(--line);grid-template-columns:1fr;grid-auto-rows:auto;align-content:start;gap:2px;padding:0 10px}
+  .tabbar button{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:16px;border-radius:12px;min-height:50px}
+  .tabbar button[aria-current=page]{background:var(--pri2)}
+  .tabbar .dot{position:static;margin-left:auto}
+  .brand{display:block;padding:18px 14px 16px;font-weight:900;color:var(--pri);font-size:17px;line-height:1.3}
+  .brand small{display:block;color:var(--mut);font-weight:500;font-size:12px;word-break:break-all;margin-top:4px}
+  .fab{bottom:28px;right:32px}
+  main{padding:20px 28px 110px}
+}
+
+/* 卡片與通用元件 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h2,.card h3{margin:0 0 12px;font-size:17px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 8px}
+.sec-title h2{font-size:16px;margin:0;color:var(--mut);font-weight:800}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grow{flex:1}
+.mut{color:var(--mut)}.small{font-size:13px}.tiny{font-size:12px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.b{font-weight:800}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--bad);border-color:#efc4bf;background:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--pri)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd6df;border-radius:11px;background:#fff;font-size:16px}
+textarea{min-height:80px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--pri)}
+label.f{display:block}
+label.f>span,.lbl{display:block;font-size:13px;font-weight:800;color:#3f5160;margin:0 0 6px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields .full{grid-column:1/-1}
+@media(min-width:700px){.fields.f3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.search{position:relative}
+.search input{padding-left:40px}
+.search svg{position:absolute;left:12px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--mut)}
+
+/* 分段切換 */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#e3eaf0;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{border:0;background:none;min-height:42px;border-radius:9px;font-weight:800;color:#3f5160;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.sticky-seg{position:sticky;top:56px;z-index:15;background:var(--bg);margin:-14px -14px 0;padding:10px 14px 2px}
+@media(min-width:900px){.sticky-seg{margin:-20px -28px 0;padding:14px 28px 2px}}
+
+/* 點選標籤 */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:8px 15px;border-radius:999px;border:1.5px solid #cbd6df;background:#fff;font-weight:600;font-size:15px;line-height:1.2}
+.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:12px}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .chip{flex:none}
+
+/* 統計數字 */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.stat{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;min-height:72px}
+.stat .n{font-size:24px;font-weight:900;color:var(--pri3);line-height:1.1}
+.stat .l{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.25}
+button.stat[aria-pressed=true]{border-color:var(--pri);background:var(--pri2)}
+.tile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+/* 病例清單 */
+.list{display:grid;gap:8px}
+@media(min-width:1100px){.list.two{grid-template-columns:1fr 1fr}}
+.item{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+button.item:active{background:var(--soft)}
+.item .idx{flex:none;width:34px;height:34px;border-radius:10px;background:var(--pri2);color:var(--pri3);display:grid;place-items:center;font-weight:900;font-size:14px}
+.item .main{flex:1}
+.item .t{font-weight:800;font-size:16px}
+.item .s{color:var(--mut);font-size:13px}
+.item .chev{flex:none;color:#a7b5c0;align-self:center}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef3f6;color:#36505f;font-size:12px;font-weight:700;margin:4px 4px 0 0}
+.tag.pri{background:var(--pri2);color:var(--pri3)}
+.tag.m-寄{background:var(--warnbg);color:var(--warn)}
+.tag.m-購{background:var(--okbg);color:var(--ok)}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.tag.okt{background:var(--okbg);color:var(--ok)}
+.surg{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--pri);color:var(--pri);font-size:12px;font-weight:800;vertical-align:2px}
+.times{color:var(--ink)}.times b{color:var(--pri3)}
+.oxyline{margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--pri2);color:var(--pri3);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.oxyuse{white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+
+/* 全螢幕表單（手機）／右側面板（電腦） */
+.backdrop{position:fixed;inset:0;background:rgba(10,25,35,.4);z-index:49;opacity:0;transition:opacity .2s}
+.backdrop.show{opacity:1}
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .22s ease}
+.sheet.open{transform:none}
+@media(min-width:900px){.sheet{left:auto;width:min(780px,100%);transform:translateX(100%);box-shadow:-12px 0 40px rgba(0,0,0,.18)}}
+@media(prefers-reduced-motion:reduce){.sheet,.backdrop{transition:none}}
+.sh-head{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#fff;border-bottom:1px solid var(--line)}
+.sh-head h2{flex:1;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 24px}
+.sh-foot{background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + var(--safe));display:flex;gap:10px}
+.sh-foot .btn{flex:1}
+.sh-foot .btn.danger{flex:none}
+
+/* 步進器 */
+.stepper{display:inline-flex;align-items:center;border:1.5px solid #cbd6df;border-radius:12px;overflow:hidden;background:#fff;flex:none}
+.stepper button{width:42px;height:42px;border:0;background:var(--soft);font-size:22px;font-weight:700;color:var(--pri)}
+.stepper input{width:52px;min-height:42px;border:0;border-radius:0;text-align:center;padding:0;font-weight:800;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
+.stepper.on{border-color:var(--pri)}
+.stepper.on input{color:var(--pri)}
+
+/* 耗材點選 */
+.cat-title{font-size:13px;font-weight:800;color:var(--mut);margin:16px 2px 6px}
+.sup{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;flex-wrap:wrap}
+.sup.used{border-color:#86b9cf;background:#f1f8fb}
+.sup.inactive{border-style:dashed}
+.sup .nm{flex:1;min-width:150px;font-weight:700;font-size:15px;line-height:1.3}
+.sup .cd{font-size:12px;color:var(--mut);font-weight:500}
+.sup .lines{display:flex;flex-direction:column;gap:6px;align-items:flex-end;margin-left:auto}
+.sup .ln{display:flex;align-items:center;gap:8px}
+.sup .vl{font-size:13px;font-weight:800;color:#3f5160;min-width:40px;text-align:right}
+.sup .auto{font-size:20px;font-weight:900;color:var(--pri3);padding:0 8px}
+
+.run{display:grid;grid-template-columns:1fr 1fr 90px 42px;gap:8px;align-items:end;margin-bottom:8px}
+.run label>span{font-size:12px}
+.oxy{border:1px dashed #b9c7d3;border-radius:12px;padding:12px;margin-bottom:8px;background:#fcfeff}
+
+/* 底部固定操作列（衛材頁） */
+.actionbar{position:fixed;left:0;right:0;bottom:calc(var(--tab) + var(--safe));z-index:24;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+@media(min-width:900px){.actionbar{left:220px;bottom:0;padding:12px 28px}}
+.actionbar .btn{flex:none}
+
+.pend{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:start}
+.pend .ck{padding-top:2px}
+.pend .bottom{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.src{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.4}
+
+.stk{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;flex-wrap:wrap}
+.stk .nm{flex:1;min-width:140px}
+.stk .big{font-size:24px;font-weight:900;min-width:48px;text-align:right}
+.stk.inactive{opacity:.65;border-style:dashed}
+
+.oline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:15px;align-items:center;flex-wrap:wrap}
+.oline:first-of-type{border-top:0}
+.oline.done{opacity:.55}
+
+details.card>summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"⌄";color:var(--mut);font-size:20px;line-height:1}
+details.card[open]>summary::after{content:"⌃"}
+
+.menu{display:grid;gap:0;padding:0;overflow:hidden}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 16px;border:0;border-top:1px solid var(--line);background:#fff;text-align:left;font-weight:600}
+.menu button:first-child{border-top:0}
+.menu button .grow{flex:1}
+.menu svg{width:22px;height:22px;color:var(--pri)}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--tab) + 86px + var(--safe));transform:translateX(-50%);background:#13212b;color:#fff;padding:12px 18px;border-radius:12px;z-index:200;max-width:calc(100% - 32px);text-align:center;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.busy{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(242,245,248,.85)}
+.busy div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 24px;font-weight:800;color:var(--pri3);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.modal{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:20px;background:rgba(10,25,35,.45)}
+.modal .box{background:#fff;border-radius:18px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 8px;font-size:19px}
+.quick{min-height:66px;flex-direction:column;gap:4px;padding:6px 4px;font-size:14px;white-space:normal;line-height:1.15;text-align:center}
+.demo-flag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;z-index:21;background:var(--warn);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+</style>
+</head>
+<body>
+<nav class="tabbar" id="tabbar" aria-label="主要功能">
+  <div class="brand">心臟外科<br>個案統計系統<small id="brandUser"></small></div>
+  <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>首頁</span></button>
+  <button data-go="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>病例</span></button>
+  <button data-go="supplies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>衛材</span><b class="dot" id="supDot" hidden></b></button>
+  <button data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>更多</span></button>
+</nav>
+<header class="top"><h1 id="title">心臟外科個案統計</h1><button class="icon-btn" id="refreshBtn" aria-label="重新整理資料" title="重新整理資料"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></header>
+<main id="main"></main>
+<button class="fab" id="fab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabText">新增病例</span></button>
+<div id="actionbar" class="actionbar" hidden></div>
+<div id="sheets"></div>
+
+<div id="loginModal" class="modal" hidden>
+  <div class="box" style="text-align:center">
+    <h2>心臟外科個案統計系統</h2>
+    <p class="mut">請用已授權的 Google 帳號登入</p>
+    <p id="loginErr" class="bad" style="min-height:1.2em" role="alert"></p>
+    <div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div>
+    <div id="loginFallback" style="margin-top:8px"><button class="btn pri" id="popupLogin">用 Google 登入</button></div>
+    <p class="mut small" style="margin-top:16px">iPhone 請用 Safari 或 Chrome 開啟，不要從 LINE 裡點連結。</p>
+  </div>
+</div>
+<div id="setupModal" class="modal" hidden>
+  <div class="box">
+    <h2>第一次使用：資料庫還是空的</h2>
+    <p>要把舊系統（Google 試算表）的資料搬過來，請按「匯入舊系統資料」，選擇從 Apps Script 匯出的 <b>.json</b> 檔。</p>
+    <p class="mut small">只有完全不需要舊資料時，才按「從空白開始」。</p>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <button class="btn pri" data-act="import">匯入舊系統資料</button>
+      <button class="btn" data-act="blank">從空白開始</button>
+      <button class="btn ghost" data-act="closeSetup">稍後再說</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div id="toast" class="toast" role="status"></div>
+<div id="busy" class="busy"><div id="busyText">正在連線…</div></div>
+<script>
+/* =========================================================
+   Firebase 後端（取代 Google Apps Script 的 Code.gs）
+   - 資料存在 Firestore（專案 event-budget-aa193），集合名稱都以 cvs_ 開頭
+   - 庫存異動用 transaction，多人同時存檔也不會扣錯
+   ========================================================= */
+const FIREBASE = {
+  apiKey: "AIzaSyDyt8o1-ch8TJ38CS4OSQr82tpsx8uvNW4",
+  authDomain: "event-budget-aa193.firebaseapp.com",
+  projectId: "event-budget-aa193",
+  storageBucket: "event-budget-aa193.firebasestorage.app",
+  messagingSenderId: "782270495608",
+  appId: "1:782270495608:web:06c84a83ef1d1c7a97a68d"
+};
+const FB_VER = "10.14.1";
+const GCID = "782270495608-rklrvpljprfev6hsvf5aae6khfh9jlal.apps.googleusercontent.com";
+
+const C = {
+  OPEN_HEART: "cvs_openheart", ECMO: "cvs_ecmo", TAVI: "cvs_tavi",
+  CONFIG: "cvs_config", ORDERS: "cvs_orders", LOG: "cvs_log"
+};
+const CFG = { OPTIONS: "options", CATALOG: "catalog", STOCK: "stock", MISC: "misc", SETTINGS: "settings" };
+
+const B_DEFAULT_OPTIONS = {
+  surgeons: [],
+  taviCode1808194: ["是", "否"],
+  runningEcmoMode: ["V-A ECMO", "V-V ECMO", "V-AV ECMO", "VV-A ECMO"],
+  ohDiagnosis: ["CAD", "AS", "AR", "MR", "TR", "TYPE A"],
+  ohProcedure: ["CABG", "AVR", "MVR", "TVA", "TVR", "Ascending replacement", "Total Arch", "TEVAR"],
+  ohTransferCode: ["P8204(2小時內轉出)", "P8205(2-4小時轉出)", "P8206(外院轉入)", "P8207(自行收治)"],
+  oh1808718: ["1808718"],
+  ecmoDiagnosis: ["IHCA", "OHCA", "ARDS", "Respiratory failure", "cardiogenic shock"],
+  ecmoMode: ["V-A ECMO", "V-V ECMO", "V-AV ECMO", "VV-A ECMO", "LAVA ECMO"],
+  ecmoLocation: ["ER", "SICU", "MICU", "Cath room", "OR"],
+  oxygenatorCode: ["1808194", "1808797", "1808816"],
+  dischargeStatus: ["存活出院", "轉院", "死亡"],
+  comorbidities: [
+    "Oxygenator failure", "Oxygenator clot", "Cannula clot", "Clot, pump",
+    "Cannula Problems", "Air in Circuit", "Hemolysis", "Surgical site bleeding",
+    "Cannulation site bleeding", "GI bleeding", "Brain Death",
+    "Hypoxic encephalopathy", "Infarction", "ICH",
+    "Hemodialysis during ECMO", "Limb ischemia", "Compartment syndrome",
+    "Deep vein thrombosis"
+  ]
+};
+
+const DEFAULT_SUPPLY_CATALOG = [
+  { code: "1808771", name: "FX25 氧合器", category: "氧合器", scope: "OPEN HEART" },
+  { code: "1808578", name: "Fusion 氧合器", category: "氧合器", scope: "OPEN HEART" },
+  { code: "1808718", name: "SORIN 氧合器", category: "氧合器", scope: "OPEN HEART" },
+  { code: "1808731", name: "Tubing Pack", category: "管路套組", scope: "OPEN HEART" },
+  { code: "1808109", name: "Connector", category: "管路套組", scope: "共用" },
+  { code: "1808366", name: "Cardioplegia Set", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "18083662", name: "Uroset Cardioplegia Set", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "18080421", name: "Aortic Root Cannula 14GA", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "2848096", name: "Aortic Root 延長灌注管", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "18080461", name: "Retrograde Cardioplegia Cannula", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "1808044", name: "Coronary Ostial Cannula 12GA", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "1808173", name: "Multiple Perfusion Set（八爪）", category: "心肌保護", scope: "OPEN HEART" },
+  { code: "1807114", name: "HTK", category: "心肌保護", scope: "OPEN HEART", surplusOnly: true },
+  { code: "18081971", name: "主動脈導管", category: "動脈插管", scope: "OPEN HEART", variants: ["22Fr", "24Fr"] },
+  { code: "1808762", name: "EOPA 延長動脈套管", category: "動脈插管", scope: "OPEN HEART" },
+  { code: "1808792", name: "富士循環灌注導管", category: "動脈插管", scope: "OPEN HEART", note: "類別請確認" },
+  { code: "1808805", name: "直型靜脈導管 32Fr", category: "靜脈插管", scope: "OPEN HEART" },
+  { code: "1808215", name: "雙腔型靜脈導管 32/40Fr", category: "靜脈插管", scope: "OPEN HEART", mode: "購" },
+  { code: "18081741", name: "右彎型靜脈導管", category: "靜脈插管", scope: "OPEN HEART", variants: ["28Fr", "31Fr"] },
+  { code: "18082031", name: "Left Vent 15Fr", category: "Vent／Sump", scope: "OPEN HEART" },
+  { code: "18082032", name: "Left Vent 20Fr", category: "Vent／Sump", scope: "OPEN HEART" },
+  { code: "1808706", name: "Cardiac Sump", category: "Vent／Sump", scope: "OPEN HEART" },
+  { code: "18088031", name: "英弗梅血液過濾器", category: "過濾／脫水", scope: "OPEN HEART", linked: ["18088032"], note: "計價時 18088031 與 18088032 一起記" },
+  { code: "18088032", name: "英弗梅血液過濾器（連動碼）", category: "過濾／脫水", scope: "OPEN HEART", note: "隨 18088031 自動記，不單獨點選" },
+  { code: "18085112", name: "Terumo 脫水器", category: "過濾／脫水", scope: "OPEN HEART" },
+  { code: "1808785", name: "自體輸血液系統套管", category: "自體輸血", scope: "OPEN HEART", variants: ["125ml", "225ml"], mode: "寄" },
+  { code: "1808786", name: "自體輸血液回收系統", category: "自體輸血", scope: "OPEN HEART", mode: "寄" },
+  { code: "1103015", name: "空血袋 T600", category: "自體輸血", scope: "OPEN HEART" },
+  { code: "1808381", name: "TMC", category: "其他", scope: "OPEN HEART", variants: ["38", "50"], note: "類別請確認" },
+  { code: "1808194", name: "ECMO Oxygenator", category: "Oxygenator", scope: "ECMO", note: "由 ECMO 病例的 Oxygenator 使用紀錄自動計算" },
+  { code: "1808797", name: "ECMO Oxygenator", category: "Oxygenator", scope: "ECMO", note: "由 ECMO 病例的 Oxygenator 使用紀錄自動計算" },
+  { code: "1808816", name: "ECMO Oxygenator", category: "Oxygenator", scope: "ECMO", note: "由 ECMO 病例的 Oxygenator 使用紀錄自動計算" },
+  { code: "", name: "15A", category: "ECMO 動脈插管", scope: "ECMO" },
+  { code: "", name: "17A", category: "ECMO 動脈插管", scope: "ECMO" },
+  { code: "", name: "19A", category: "ECMO 動脈插管", scope: "ECMO" },
+  { code: "", name: "17V", category: "ECMO 靜脈插管", scope: "ECMO" },
+  { code: "", name: "19V", category: "ECMO 靜脈插管", scope: "ECMO" },
+  { code: "", name: "21V", category: "ECMO 靜脈插管", scope: "ECMO" },
+  { code: "", name: "23V", category: "ECMO 靜脈插管", scope: "ECMO" },
+  { code: "", name: "25V", category: "ECMO 靜脈插管", scope: "ECMO" }
+];
+
+const CATALOG_SCOPES_B = ["OPEN HEART", "ECMO", "TAVI", "共用"];
+const CATALOG_MODES_B = ["寄", "購"];
+const SEP = "||";
+
+/* ---------- 共用工具 ---------- */
+const clone = o => JSON.parse(JSON.stringify(o === undefined ? null : o));
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+function todayStr() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" }); }
+function uniqueStrings(arr) {
+  const seen = {}, out = [];
+  (arr || []).forEach(v => { const s = String(v == null ? "" : v).trim(); if (!s || seen[s]) return; seen[s] = true; out.push(s); });
+  return out;
+}
+function ensureTVR(list) {
+  if (list.indexOf("TVR") === -1) { const i = list.indexOf("TVA"); list.splice(i >= 0 ? i + 1 : list.length, 0, "TVR"); }
+}
+function stockKey(key, variant) { return String(key || "").trim() + SEP + String(variant || "").trim(); }
+function splitStockKey(s) { const i = s.indexOf(SEP); return i < 0 ? { key: s, variant: "" } : { key: s.slice(0, i), variant: s.slice(i + SEP.length) }; }
+function stockEntry(map, key, variant) {
+  const k = stockKey(key, variant);
+  if (!map[k]) map[k] = { key: String(key).trim(), variant: String(variant || "").trim(), stock: 0, pending: 0, safety: 0 };
+  return map[k];
+}
+function stockArrToMap(arr) {
+  const m = {};
+  (arr || []).forEach(r => {
+    const key = String(r && r.key != null ? r.key : "").trim();
+    if (!key) return;
+    const e = stockEntry(m, key, r.variant);
+    e.stock = Math.floor(Number(r.stock) || 0);
+    e.pending = Math.max(Math.floor(Number(r.pending) || 0), 0);
+    e.safety = Math.max(Math.floor(Number(r.safety) || 0), 0);
+  });
+  return m;
+}
+function stockMapToArr(m) {
+  return Object.values(m).filter(e => e.stock || e.pending || e.safety)
+    .sort((a, b) => stockKey(a.key, a.variant).localeCompare(stockKey(b.key, b.variant)))
+    .map(e => ({ key: e.key, variant: e.variant, stock: e.stock, pending: e.pending, safety: e.safety }));
+}
+function splitList(v) {
+  if (Array.isArray(v)) return uniqueStrings(v);
+  return uniqueStrings(String(v == null ? "" : v).split(/[,，、;；\n]/));
+}
+
+/* ---------- 正規化（與原本 Code.gs 相同規則） ---------- */
+function normalizeCatalog(arr, strict) {
+  const seen = {}, result = [];
+  (arr || []).forEach((item, i) => {
+    if (!item) return;
+    const code = String(item.code == null ? "" : item.code).trim();
+    const name = String(item.name == null ? "" : item.name).trim();
+    if (!code && !name) return;
+    if (!name) { if (strict) throw new Error("第 " + (i + 1) + " 項（" + code + "）缺少品名。"); return; }
+    const key = code || name;
+    if (seen[key]) { if (strict) throw new Error((code ? "計價碼 " : "品名 ") + key + " 重複，請修正後再儲存。"); return; }
+    seen[key] = true;
+    const mode = String(item.mode == null ? "" : item.mode).trim();
+    const scope = String(item.scope == null ? "" : item.scope).trim();
+    result.push({
+      key, code, name,
+      category: String(item.category == null ? "" : item.category).trim() || "其他",
+      scope: CATALOG_SCOPES_B.indexOf(scope) !== -1 ? scope : "共用",
+      variants: splitList(item.variants),
+      linked: splitList(item.linked).filter(c => c !== key),
+      mode: CATALOG_MODES_B.indexOf(mode) !== -1 ? mode : "",
+      unit: String(item.unit == null ? "" : item.unit).trim(),
+      isDefault: !!item.isDefault,
+      active: item.active !== false,
+      note: String(item.note == null ? "" : item.note).trim(),
+      splitUse: !!item.splitUse || !!item.surplusOnly,
+      surplusOnly: !!item.surplusOnly
+    });
+  });
+  return result;
+}
+function normalizeSupplyUsage(arr) {
+  const byKey = {}, order = [];
+  const int = v => { const n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? n : 0; };
+  (Array.isArray(arr) ? arr : []).forEach(item => {
+    if (!item) return;
+    const code = String(item.code == null ? "" : item.code).trim();
+    const variant = String(item.variant == null ? "" : item.variant).trim();
+    const qty = int(item.qty);
+    const used = (item.used === undefined || item.used === null || item.used === "") ? qty : int(item.used);
+    if (!code || (!qty && !used)) return;
+    const k = stockKey(code, variant);
+    if (!byKey[k]) { byKey[k] = { code, variant, name: String(item.name == null ? "" : item.name).trim(), qty: 0, used: 0 }; order.push(k); }
+    byKey[k].qty += qty; byKey[k].used += used;
+  });
+  return order.map(k => { const u = byKey[k]; if (u.used === u.qty) delete u.used; return u; });
+}
+function normalizeQtyLines(arr, allowZero) {
+  const byKey = {}, order = [];
+  (Array.isArray(arr) ? arr : []).forEach(it => {
+    if (!it) return;
+    const key = String(it.key == null ? "" : it.key).trim();
+    const variant = String(it.variant == null ? "" : it.variant).trim();
+    const qty = Math.floor(Number(it.qty));
+    if (!key || !isFinite(qty) || qty < 0 || (!allowZero && qty === 0)) return;
+    const k = stockKey(key, variant);
+    if (!byKey[k]) { byKey[k] = { key, variant, qty: 0 }; order.push(k); }
+    byKey[k].qty += qty;
+  });
+  return order.map(k => byKey[k]);
+}
+function normalizeRecord(record, typeName) {
+  if (!record || typeof record !== "object") throw new Error(typeName + " 病例資料格式錯誤。");
+  const out = clone(record);
+  out.id = String(out.id || newId()).trim();
+  out.mrn = String(out.mrn || "").trim();
+  out.name = String(out.name || "").trim();
+  out.surgeryDate = String(out.surgeryDate || "").trim();
+  out.surgeon = String(out.surgeon || "").trim();
+  out.updatedAt = new Date().toISOString();
+  if (!out.mrn) throw new Error("請輸入病歷號。");
+  if (!out.name) throw new Error("請輸入姓名。");
+  if (!out.surgeryDate) throw new Error("請輸入手術日期，系統才能建立年度頁面與自動例數。");
+  out.supplyUsage = normalizeSupplyUsage(out.supplyUsage);
+  return out;
+}
+function normalizeTaviCredit(arr) {
+  const out = [];
+  (arr || []).forEach(it => {
+    if (!it) return;
+    const date = String(it.date == null ? "" : it.date).trim();
+    const qty = Math.floor(Number(it.qty));
+    if (!date || !isFinite(qty) || qty <= 0) return;
+    out.push({
+      id: String(it.id || newId()).trim(), date,
+      type: it.type === "增加" ? "增加" : "動用", qty,
+      purpose: String(it.purpose == null ? "" : it.purpose).trim(),
+      note: String(it.note == null ? "" : it.note).trim(),
+      createdBy: String(it.createdBy || "").trim().toLowerCase(),
+      updatedAt: it.updatedAt || new Date().toISOString()
+    });
+  });
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function mergeOptions(saved) {
+  const result = clone(B_DEFAULT_OPTIONS);
+  if (saved && typeof saved === "object") {
+    Object.keys(B_DEFAULT_OPTIONS).forEach(k => { if (Array.isArray(saved[k])) result[k] = uniqueStrings(saved[k]); });
+  }
+  ensureTVR(result.ohProcedure);
+  return result;
+}
+
+/* ---------- 庫存計算（與原本 Code.gs 相同） ---------- */
+function usageMapForRecord(rec, type, startDate) {
+  const billed = {}, used = {};
+  function add(map, key, variant, qty, date) {
+    key = String(key == null ? "" : key).trim();
+    qty = Math.floor(Number(qty));
+    if (!key || !isFinite(qty) || qty <= 0) return;
+    if (startDate && String(date || "") < startDate) return;
+    const k = stockKey(key, variant);
+    map[k] = (map[k] || 0) + qty;
+  }
+  (rec.supplyUsage || []).forEach(u => {
+    if (!u) return;
+    add(billed, u.code, u.variant, u.qty, rec.surgeryDate);
+    add(used, u.code, u.variant, u.used === undefined ? u.qty : u.used, rec.surgeryDate);
+  });
+  if (type === "ECMO") {
+    (rec.oxygenators || []).forEach(o => {
+      if (!o) return;
+      (o.codes || []).forEach(c => { add(billed, c, "", 1, o.date || rec.surgeryDate); add(used, c, "", 1, o.date || rec.surgeryDate); });
+    });
+  }
+  return { billed, used };
+}
+function readLedger(old) {
+  if (!old) return { billed: {}, used: {} };
+  const billed = old.supplyLedger && typeof old.supplyLedger === "object" ? old.supplyLedger : {};
+  const used = old.supplyUsedLedger && typeof old.supplyUsedLedger === "object" ? old.supplyUsedLedger : billed;
+  return { billed, used };
+}
+/* 回傳 logs（沒有變動時回傳 null）；stock 物件直接被修改。 */
+function applyUsageDelta(stock, catalog, oldL, newL, note) {
+  function diff(o, n) {
+    const keys = {}, out = {};
+    Object.keys(o || {}).forEach(k => keys[k] = true);
+    Object.keys(n || {}).forEach(k => keys[k] = true);
+    Object.keys(keys).forEach(k => { const d = (Number((n || {})[k]) || 0) - (Number((o || {})[k]) || 0); if (d) out[k] = d; });
+    return out;
+  }
+  const dUsed = diff(oldL.used, newL.used), dBilled = diff(oldL.billed, newL.billed);
+  const keys = {};
+  Object.keys(dUsed).forEach(k => keys[k] = true);
+  Object.keys(dBilled).forEach(k => keys[k] = true);
+  if (!Object.keys(keys).length) return null;
+  const surplusKeys = {};
+  (catalog || []).forEach(c => { if (c.surplusOnly) surplusKeys[c.key] = true; });
+  const logs = [];
+  Object.keys(keys).forEach(k => {
+    const p = splitStockKey(k);
+    const e = stockEntry(stock, p.key, p.variant);
+    const u = dUsed[k] || 0, b = dBilled[k] || 0;
+    if (surplusKeys[p.key]) {
+      const d = b - u;
+      if (!d) return;
+      e.stock += d;
+      logs.push({ type: "溢貨", key: p.key, variant: p.variant, dStock: d, dPending: 0,
+        note: note + "（計價 " + (b > 0 ? "+" : "") + b + "／實用 " + (u > 0 ? "+" : "") + u + "）" });
+      return;
+    }
+    e.stock -= u;
+    let dP = b;
+    if (b < 0) dP = -Math.min(Math.max(e.pending, 0), -b);
+    e.pending += dP;
+    const detail = (u !== b) ? "（計價 " + (b > 0 ? "+" : "") + b + "／實用 " + (u > 0 ? "+" : "") + u + "）" : "";
+    logs.push({ type: "病例使用", key: p.key, variant: p.variant, dStock: -u, dPending: dP, note: note + detail });
+  });
+  return logs;
+}
+
+/* =========================================================
+   Firestore 連線與 API
+   ========================================================= */
+const API = (() => {
+  let S = null, fs = null, auth = null, A = null;
+  let userEmail = "";
+  // 本機快取（減少讀取次數；交易內一律重新讀雲端最新值）
+  const L = { catalog: [], stock: {}, orders: [], log: [], startDate: "", misc: {} };
+
+  const ref = (col, id) => S.doc(fs, col, id);
+  const cfg = id => ref(C.CONFIG, id);
+
+  function supplyState() {
+    const cutoff = new Date(Date.now() - 180 * 86400000).toISOString();
+    return clone({
+      catalog: L.catalog,
+      stock: stockMapToArr(L.stock),
+      orders: L.orders.filter(o => o.status === "已申請" || String(o.createdAt) >= cutoff)
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+      log: L.log.slice(0, 400),
+      startDate: L.startDate
+    });
+  }
+  let seq = 0;
+  function writeLogs(tx, logs) {
+    const now = new Date(), base = now.getTime() * 1000;
+    const rows = (logs || []).map((l, i) => {
+      const ts = base + ((seq++ % 900) + i);
+      const row = { ts, time: now.toISOString(), user: userEmail, type: l.type, key: l.key, variant: l.variant || "",
+        dStock: l.dStock || 0, dPending: l.dPending || 0, note: l.note || "" };
+      tx.set(ref(C.LOG, String(ts)), row);
+      return row;
+    });
+    return rows;
+  }
+  function addLocalLogs(rows) { L.log = rows.slice().reverse().concat(L.log).slice(0, 1000); }
+  async function readCfg(tx, id) { const s = await tx.get(cfg(id)); return s.exists() ? s.data() : null; }
+
+  function friendly(err) {
+    const c = (err && err.code) || "";
+    if (/permission-denied/.test(c)) return new Error("這個 Google 帳號沒有權限存取資料庫（" + userEmail + "）。請確認 Firestore 規則的名單裡有這個帳號。");
+    if (/unavailable|network/.test(c)) return new Error("網路連線失敗，請確認網路後再試一次。");
+    if (/failed-precondition|aborted/.test(c)) return new Error("同時有其他人在修改，請再按一次儲存。");
+    return err instanceof Error ? err : new Error(String(err));
+  }
+  const wrap = fn => async (...args) => { try { return await fn(...args); } catch (e) { throw friendly(e); } };
+
+  async function init(sdk) {
+    S = sdk.S; A = sdk.A; fs = sdk.fs; auth = sdk.auth;
+  }
+  function setUser(email) { userEmail = String(email || "").trim().toLowerCase(); }
+
+  /* ---------- 讀取 ---------- */
+  async function getInitialData() {
+    const all = col => S.getDocs(S.collection(fs, col)).then(q => q.docs.map(d => d.data()));
+    const one = id => S.getDoc(cfg(id)).then(s => s.exists() ? s.data() : null);
+    const [opt, cat, stk, misc, settings, oh, ecmo, tavi, orders, logQ] = await Promise.all([
+      one(CFG.OPTIONS), one(CFG.CATALOG), one(CFG.STOCK), one(CFG.MISC), one(CFG.SETTINGS),
+      all(C.OPEN_HEART), all(C.ECMO), all(C.TAVI), all(C.ORDERS),
+      S.getDocs(S.query(S.collection(fs, C.LOG), S.orderBy("ts", "desc"), S.limit(400)))
+    ]);
+    const empty = !settings && !cat && !oh.length && !ecmo.length && !tavi.length;
+    L.catalog = cat ? normalizeCatalog(cat.items, false) : normalizeCatalog(DEFAULT_SUPPLY_CATALOG, false);
+    L.stock = stockArrToMap(stk && stk.entries);
+    L.orders = orders;
+    L.log = logQ.docs.map(d => d.data());
+    L.startDate = (settings && settings.stockStartDate) || "";
+    L.misc = { runningCases: [], todoItems: [], ...(misc || {}) };
+    L.misc.taviCredit = normalizeTaviCredit(L.misc.taviCredit);
+    return {
+      currentUserEmail: userEmail,
+      options: mergeOptions(opt && opt.data),
+      openHeartRecords: oh, ecmoRecords: ecmo, taviRecords: tavi,
+      supplyState: supplyState(),
+      misc: clone(L.misc),
+      databaseEmpty: empty
+    };
+  }
+
+  /* ---------- 病例 ---------- */
+  async function saveRecordWithStock(col, type, record) {
+    const startDate = L.startDate;
+    const res = await S.runTransaction(fs, async tx => {
+      const caseRef = ref(col, record.id);
+      const [oldSnap, stockDoc, catDoc] = [await tx.get(caseRef), await readCfg(tx, CFG.STOCK), await readCfg(tx, CFG.CATALOG)];
+      const catalog = catDoc ? normalizeCatalog(catDoc.items, false) : L.catalog;
+      const stock = stockArrToMap(stockDoc && stockDoc.entries);
+      const oldLedger = readLedger(oldSnap.exists() ? oldSnap.data() : null);
+      const newMap = usageMapForRecord(record, type, startDate);
+      record.supplyLedger = newMap.billed;
+      record.supplyUsedLedger = newMap.used;
+      tx.set(caseRef, clone(record));
+      const logs = applyUsageDelta(stock, catalog, oldLedger, newMap,
+        type + " " + record.name + "（" + record.mrn + "）" + record.surgeryDate);
+      let rows = null;
+      if (logs) {
+        tx.set(cfg(CFG.STOCK), { entries: stockMapToArr(stock), updatedAt: new Date().toISOString() });
+        rows = writeLogs(tx, logs);
+      }
+      return { stock, catalog, rows };
+    });
+    L.catalog = res.catalog;
+    if (res.rows) { L.stock = res.stock; addLocalLogs(res.rows); }
+    return { record: clone(record), supplyState: res.rows ? supplyState() : null };
+  }
+  async function deleteRecordWithStock(col, type, id) {
+    id = String(id || "").trim();
+    if (!id) throw new Error("缺少病例 ID。");
+    const res = await S.runTransaction(fs, async tx => {
+      const caseRef = ref(col, id);
+      const [snap, stockDoc, catDoc] = [await tx.get(caseRef), await readCfg(tx, CFG.STOCK), await readCfg(tx, CFG.CATALOG)];
+      if (!snap.exists()) return { rows: null };
+      const old = snap.data();
+      const label = (old.name || "") + "（" + (old.mrn || "") + "）" + (old.surgeryDate || "");
+      const catalog = catDoc ? normalizeCatalog(catDoc.items, false) : L.catalog;
+      const stock = stockArrToMap(stockDoc && stockDoc.entries);
+      tx.delete(caseRef);
+      const logs = applyUsageDelta(stock, catalog, readLedger(old), { billed: {}, used: {} }, "刪除 " + type + " 病例 " + label);
+      if (!logs) return { rows: null };
+      tx.set(cfg(CFG.STOCK), { entries: stockMapToArr(stock), updatedAt: new Date().toISOString() });
+      return { stock, rows: writeLogs(tx, logs) };
+    });
+    if (res.rows) { L.stock = res.stock; addLocalLogs(res.rows); }
+    return { ok: true, supplyState: res.rows ? supplyState() : null };
+  }
+
+  async function saveTavi(record) {
+    const r = normalizeRecord(record, "TAVI");
+    await S.setDoc(ref(C.TAVI, r.id), clone(r));
+    return r;
+  }
+  async function deleteTavi(id) {
+    id = String(id || "").trim();
+    if (!id) throw new Error("缺少病例 ID。");
+    await S.deleteDoc(ref(C.TAVI, id));
+    return true;
+  }
+
+  /* ---------- 選項 ---------- */
+  async function saveOptions(options) {
+    if (!options || typeof options !== "object") throw new Error("選項資料格式錯誤。");
+    const clean = {};
+    Object.keys(B_DEFAULT_OPTIONS).forEach(k => {
+      clean[k] = uniqueStrings(Array.isArray(options[k]) ? options[k] : B_DEFAULT_OPTIONS[k]);
+    });
+    ensureTVR(clean.ohProcedure);
+    await S.setDoc(cfg(CFG.OPTIONS), { data: clean, updatedAt: new Date().toISOString() });
+    return clean;
+  }
+
+  /* ---------- 衛材 ---------- */
+  async function freshOrders() {
+    const q = await S.getDocs(S.collection(fs, C.ORDERS));
+    L.orders = q.docs.map(d => d.data());
+  }
+  function purgeOrphan(stock, catalog, note) {
+    const keys = {}, openKeys = {};
+    catalog.forEach(c => keys[c.key] = true);
+    L.orders.forEach(o => { if (o.status === "已申請") (o.items || []).forEach(it => openKeys[it.key] = true); });
+    const logs = [];
+    Object.keys(stock).forEach(k => {
+      const e = stock[k];
+      if (keys[e.key] || openKeys[e.key]) return;
+      logs.push({ type: "刪除品項", key: e.key, variant: e.variant, dStock: -e.stock, dPending: -e.pending, note });
+      delete stock[k];
+    });
+    return logs;
+  }
+  async function saveSupplyCatalog(items) {
+    if (!Array.isArray(items)) throw new Error("衛材主檔資料格式錯誤。");
+    const clean = normalizeCatalog(items, true);
+    await freshOrders();
+    const res = await S.runTransaction(fs, async tx => {
+      const stockDoc = await readCfg(tx, CFG.STOCK);
+      const stock = stockArrToMap(stockDoc && stockDoc.entries);
+      tx.set(cfg(CFG.CATALOG), { items: clone(clean), updatedAt: new Date().toISOString() });
+      const logs = purgeOrphan(stock, clean, "品項已從主檔刪除，庫存一併移除");
+      let rows = [];
+      if (logs.length) {
+        tx.set(cfg(CFG.STOCK), { entries: stockMapToArr(stock), updatedAt: new Date().toISOString() });
+        rows = writeLogs(tx, logs);
+      }
+      return { stock, rows };
+    });
+    L.catalog = clean;
+    L.stock = res.stock;
+    addLocalLogs(res.rows);
+    return supplyState();
+  }
+
+  /* 共用：交易內讀庫存→改→寫回＋寫紀錄 */
+  async function stockTx(work) {
+    const res = await S.runTransaction(fs, async tx => {
+      const stockDoc = await readCfg(tx, CFG.STOCK);
+      const stock = stockArrToMap(stockDoc && stockDoc.entries);
+      const extra = await work(tx, stock);
+      tx.set(cfg(CFG.STOCK), { entries: stockMapToArr(stock), updatedAt: new Date().toISOString() });
+      const rows = writeLogs(tx, extra.logs);
+      return { stock, rows, extra };
+    });
+    L.stock = res.stock;
+    addLocalLogs(res.rows);
+    return res.extra;
+  }
+
+  async function createSupplyOrder(payload) {
+    const items = normalizeQtyLines(payload && payload.items);
+    if (!items.length) throw new Error("叫貨單沒有任何品項。");
+    const note = String((payload && payload.note) || "").trim();
+    const order = { id: newId(), createdAt: new Date().toISOString(), createdBy: userEmail, status: "已申請", items, note };
+    const label = "叫貨單 " + order.id.slice(0, 8);
+    await stockTx(async (tx, stock) => {
+      const logs = items.map(it => {
+        const e = stockEntry(stock, it.key, it.variant);
+        const dec = Math.min(Math.max(e.pending, 0), it.qty);
+        e.pending -= dec;
+        return { type: "送出申請", key: it.key, variant: it.variant, dStock: 0, dPending: -dec, note: label + " 申請 " + it.qty };
+      });
+      tx.set(ref(C.ORDERS, order.id), clone(order));
+      return { logs };
+    });
+    L.orders = L.orders.filter(o => o.id !== order.id).concat([order]);
+    return supplyState();
+  }
+
+  async function readOrder(tx, id) {
+    const s = await tx.get(ref(C.ORDERS, String(id || "")));
+    if (!s.exists()) throw new Error("找不到這張叫貨單，可能已被其他人修改，請重新整理頁面。");
+    return s.data();
+  }
+  function putLocalOrder(o) { L.orders = L.orders.filter(x => x.id !== o.id).concat([o]); }
+
+  async function receiveSupplyOrder(id, received) {
+    const got = {};
+    normalizeQtyLines(received, true).forEach(r => got[stockKey(r.key, r.variant)] = r.qty);
+    const { order } = await stockTx(async (tx, stock) => {
+      const order = await readOrder(tx, id);
+      if (order.status !== "已申請") throw new Error("這張叫貨單目前狀態為「" + order.status + "」，不能再登錄到貨。");
+      const label = "叫貨單 " + order.id.slice(0, 8);
+      const logs = []; let total = 0;
+      order.items.forEach(it => {
+        const qty = got[stockKey(it.key, it.variant)] || 0;
+        if (!qty) return;
+        it.received = (Number(it.received) || 0) + qty;
+        stockEntry(stock, it.key, it.variant).stock += qty;
+        total += qty;
+        const left = Math.max(it.qty - it.received, 0);
+        logs.push({ type: "到貨", key: it.key, variant: it.variant, dStock: qty, dPending: 0,
+          note: label + " 到貨 " + qty + "（累計 " + it.received + "/" + it.qty + (left ? "，尚欠 " + left : "，已到齊") + "）" });
+      });
+      if (!total) throw new Error("請至少填一項實到數量。");
+      order.arrivals = (order.arrivals || []).concat([{ at: new Date().toISOString(), by: userEmail }]);
+      if (order.items.every(it => (Number(it.received) || 0) >= it.qty)) {
+        order.status = "已到貨"; order.receivedAt = new Date().toISOString(); order.receivedBy = userEmail;
+      }
+      tx.set(ref(C.ORDERS, order.id), clone(order));
+      return { logs, order };
+    });
+    putLocalOrder(order);
+    return supplyState();
+  }
+
+  async function cancelSupplyOrder(id) {
+    const { order } = await stockTx(async (tx, stock) => {
+      const order = await readOrder(tx, id);
+      if (order.status !== "已申請") throw new Error("只有「已申請」的叫貨單可以取消。");
+      const label = "叫貨單 " + order.id.slice(0, 8);
+      const logs = []; let anyReceived = false;
+      order.items.forEach(it => {
+        const rec = Number(it.received) || 0;
+        if (rec) anyReceived = true;
+        const left = Math.max(it.qty - rec, 0);
+        if (!left) return;
+        stockEntry(stock, it.key, it.variant).pending += left;
+        it.cancelled = left;
+        logs.push({ type: "取消申請", key: it.key, variant: it.variant, dStock: 0, dPending: left, note: label + " 取消未到貨的 " + left });
+      });
+      order.status = anyReceived ? "部分到貨後取消" : "已取消";
+      order.cancelledAt = new Date().toISOString();
+      order.cancelledBy = userEmail;
+      tx.set(ref(C.ORDERS, order.id), clone(order));
+      return { logs, order };
+    });
+    putLocalOrder(order);
+    return supplyState();
+  }
+
+  async function adjustSupplyStock(changes, note) {
+    if (!Array.isArray(changes) || !changes.length) throw new Error("沒有要修改的項目。");
+    note = String(note || "").trim();
+    await stockTx(async (tx, stock) => {
+      const logs = [];
+      changes.forEach(c => {
+        if (!c) return;
+        const key = String(c.key || "").trim();
+        if (!key) return;
+        const variant = String(c.variant || "").trim();
+        const e = stockEntry(stock, key, variant);
+        const before = { stock: e.stock, pending: e.pending, safety: e.safety };
+        ["stock", "pending", "safety"].forEach(f => {
+          if (c[f] === undefined || c[f] === null || c[f] === "") return;
+          const v = Math.floor(Number(c[f]));
+          if (!isFinite(v)) return;
+          e[f] = f === "stock" ? v : Math.max(v, 0);
+        });
+        const dS = e.stock - before.stock, dP = e.pending - before.pending, dSafe = e.safety - before.safety;
+        if (dS || dP || dSafe) logs.push({ type: "盤點／修改", key, variant, dStock: dS, dPending: dP,
+          note: (note || "手動修改") + (dSafe ? "；安全存量 " + before.safety + "→" + e.safety : "") });
+      });
+      return { logs };
+    });
+    return supplyState();
+  }
+
+  async function addSupplyPending(items, note) {
+    const lines = normalizeQtyLines(items);
+    if (!lines.length) throw new Error("沒有要加入的品項。");
+    note = String(note || "").trim() || "手動加入";
+    await stockTx(async (tx, stock) => ({
+      logs: lines.map(it => {
+        stockEntry(stock, it.key, it.variant).pending += it.qty;
+        return { type: "加入待申請", key: it.key, variant: it.variant, dStock: 0, dPending: it.qty, note };
+      })
+    }));
+    return supplyState();
+  }
+
+  /* ---------- TAVI 1808194 結餘 ---------- */
+  async function miscTx(mutate) {
+    const list = await S.runTransaction(fs, async tx => {
+      const misc = (await readCfg(tx, CFG.MISC)) || {};
+      const next = normalizeTaviCredit(mutate(normalizeTaviCredit(misc.taviCredit)));
+      tx.set(cfg(CFG.MISC), clone({ ...misc, taviCredit: next, updatedAt: new Date().toISOString() }));
+      return next;
+    });
+    L.misc.taviCredit = list;
+    return clone(list);
+  }
+  async function saveTaviCreditEntry(entry) {
+    if (!entry || typeof entry !== "object") throw new Error("資料格式錯誤。");
+    const e = normalizeTaviCredit([{ ...entry, id: entry.id || newId(), createdBy: userEmail }])[0];
+    if (!e) throw new Error("請填寫日期與大於 0 的數量。");
+    return miscTx(list => list.filter(x => x.id !== e.id).concat([e]));
+  }
+  async function deleteTaviCreditEntry(id) {
+    return miscTx(list => list.filter(x => x.id !== String(id)));
+  }
+
+  /* ---------- 建立空白資料庫／匯入／備份 ---------- */
+  async function commitInChunks(ops) {
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = S.writeBatch(fs);
+      ops.slice(i, i + 400).forEach(([r, d]) => b.set(r, d));
+      await b.commit();
+    }
+  }
+  async function startBlank() {
+    await commitInChunks([
+      [cfg(CFG.SETTINGS), { stockStartDate: todayStr(), createdAt: new Date().toISOString(), createdBy: userEmail }],
+      [cfg(CFG.CATALOG), { items: normalizeCatalog(DEFAULT_SUPPLY_CATALOG, false), updatedAt: new Date().toISOString() }],
+      [cfg(CFG.OPTIONS), { data: mergeOptions(null), updatedAt: new Date().toISOString() }]
+    ]);
+    return getInitialData();
+  }
+  async function importBackup(data, onProgress) {
+    if (!data || data.format !== "cvs-backup-v1") throw new Error("檔案格式不對，請選擇舊系統匯出或本系統備份的 .json 檔。");
+    const now = new Date().toISOString();
+    const recs = (list, typeName) => (Array.isArray(list) ? list : []).filter(r => r && r.id).map(r => {
+      const o = clone(r); o.id = String(o.id).trim(); return o;
+    });
+    const ops = [];
+    ops.push([cfg(CFG.OPTIONS), { data: mergeOptions(data.options), updatedAt: now }]);
+    ops.push([cfg(CFG.CATALOG), { items: normalizeCatalog(Array.isArray(data.catalog) && data.catalog.length ? data.catalog : DEFAULT_SUPPLY_CATALOG, false), updatedAt: now }]);
+    ops.push([cfg(CFG.STOCK), { entries: stockMapToArr(stockArrToMap(data.stock)), updatedAt: now }]);
+    const misc = data.misc && typeof data.misc === "object" ? clone(data.misc) : {};
+    misc.taviCredit = normalizeTaviCredit(misc.taviCredit);
+    ops.push([cfg(CFG.MISC), { runningCases: [], todoItems: [], ...misc, updatedAt: now }]);
+    ops.push([cfg(CFG.SETTINGS), { stockStartDate: String(data.startDate || "") || todayStr(), importedAt: now, importedBy: userEmail }]);
+    recs(data.openHeart).forEach(r => ops.push([ref(C.OPEN_HEART, r.id), r]));
+    recs(data.ecmo).forEach(r => ops.push([ref(C.ECMO, r.id), r]));
+    recs(data.tavi).forEach(r => ops.push([ref(C.TAVI, r.id), r]));
+    (Array.isArray(data.orders) ? data.orders : []).filter(o => o && o.id).forEach(o => ops.push([ref(C.ORDERS, String(o.id)), clone(o)]));
+    // 紀錄：依時間編號當文件 ID，重複匯入不會變兩份
+    const used = {};
+    (Array.isArray(data.log) ? data.log : []).slice().reverse().forEach(l => {
+      if (!l) return;
+      let ts = Number(l.ts) || (Date.parse(l.time) || 0) * 1000;
+      while (used[ts]) ts++;
+      used[ts] = true;
+      ops.push([ref(C.LOG, String(ts)), { ts, time: String(l.time || ""), user: String(l.user || ""), type: String(l.type || ""),
+        key: String(l.key == null ? "" : l.key), variant: String(l.variant == null ? "" : l.variant),
+        dStock: Number(l.dStock) || 0, dPending: Number(l.dPending) || 0, note: String(l.note || "") }]);
+    });
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = S.writeBatch(fs);
+      ops.slice(i, i + 400).forEach(([r, d]) => b.set(r, d));
+      await b.commit();
+      if (onProgress) onProgress(Math.min(i + 400, ops.length), ops.length);
+    }
+    return { count: ops.length, openHeart: recs(data.openHeart).length, ecmo: recs(data.ecmo).length, tavi: recs(data.tavi).length };
+  }
+  async function exportBackup() {
+    const all = col => S.getDocs(S.collection(fs, col)).then(q => q.docs.map(d => d.data()));
+    const one = id => S.getDoc(cfg(id)).then(s => s.exists() ? s.data() : null);
+    const [opt, cat, stk, misc, settings, oh, ecmo, tavi, orders] = await Promise.all([
+      one(CFG.OPTIONS), one(CFG.CATALOG), one(CFG.STOCK), one(CFG.MISC), one(CFG.SETTINGS),
+      all(C.OPEN_HEART), all(C.ECMO), all(C.TAVI), all(C.ORDERS)]);
+    const logQ = await S.getDocs(S.query(S.collection(fs, C.LOG), S.orderBy("ts", "desc")));
+    return {
+      format: "cvs-backup-v1", source: "firebase", exportedAt: new Date().toISOString(), exportedBy: userEmail,
+      options: mergeOptions(opt && opt.data), openHeart: oh, ecmo, tavi,
+      catalog: cat ? cat.items : [], stock: stk ? stk.entries : [], orders,
+      log: logQ.docs.map(d => d.data()), misc: misc || {}, startDate: (settings && settings.stockStartDate) || ""
+    };
+  }
+
+  return {
+    init, setUser, get email() { return userEmail; },
+    getInitialData: wrap(getInitialData),
+    saveOpenHeart: wrap(r => saveRecordWithStock(C.OPEN_HEART, "OPEN HEART", normalizeRecord(r, "OPEN HEART"))),
+    saveEcmo: wrap(r => saveRecordWithStock(C.ECMO, "ECMO", normalizeRecord(r, "ECMO"))),
+    deleteOpenHeart: wrap(id => deleteRecordWithStock(C.OPEN_HEART, "OPEN HEART", id)),
+    deleteEcmo: wrap(id => deleteRecordWithStock(C.ECMO, "ECMO", id)),
+    saveTavi: wrap(saveTavi), deleteTavi: wrap(deleteTavi),
+    saveOptions: wrap(saveOptions),
+    saveSupplyCatalog: wrap(saveSupplyCatalog),
+    createSupplyOrder: wrap(createSupplyOrder),
+    receiveSupplyOrder: wrap(receiveSupplyOrder),
+    cancelSupplyOrder: wrap(cancelSupplyOrder),
+    adjustSupplyStock: wrap(adjustSupplyStock),
+    addSupplyPending: wrap(addSupplyPending),
+    saveTaviCreditEntry: wrap(saveTaviCreditEntry),
+    deleteTaviCreditEntry: wrap(deleteTaviCreditEntry),
+    startBlank: wrap(startBlank), importBackup: wrap(importBackup), exportBackup: wrap(exportBackup)
+  };
+})();
+
+
+/* 示範模式：網址加上 ?demo 才會啟用，資料只在這個分頁的記憶體裡，不會連到 Firebase */
+const DEMO = /[?&]demo\b/.test(location.search) || window.FORCE_DEMO === true;
+const DEMO_S = (() => {
+  const store = new Map();
+  const J = o => JSON.parse(JSON.stringify(o));
+  const snap = p => ({ exists: () => store.has(p), data: () => J(store.get(p)), id: p.split("/")[1] });
+  return {
+    store,
+    doc: (_f, col, id) => ({ path: col + "/" + id, col }),
+    collection: (_f, col) => ({ col }),
+    query: (c, ...mods) => ({ col: c.col, mods }),
+    orderBy: (f, d) => ({ orderBy: f, dir: d }),
+    limit: n => ({ limit: n }),
+    getDoc: async r => snap(r.path),
+    setDoc: async (r, d) => { store.set(r.path, J(d)); },
+    deleteDoc: async r => { store.delete(r.path); },
+    getDocs: async q => {
+      let docs = [...store.keys()].filter(k => k.startsWith(q.col + "/")).map(snap);
+      for (const m of q.mods || []) {
+        if (m.orderBy) docs.sort((a, b) => (a.data()[m.orderBy] - b.data()[m.orderBy]) * (m.dir === "desc" ? -1 : 1));
+        if (m.limit) docs = docs.slice(0, m.limit);
+      }
+      return { docs, empty: !docs.length };
+    },
+    runTransaction: async (_f, fn) => {
+      const w = [];
+      const out = await fn({ get: async r => snap(r.path), set: (r, d) => w.push(["s", r.path, J(d)]), delete: r => w.push(["d", r.path]) });
+      w.forEach(x => x[0] === "s" ? store.set(x[1], x[2]) : store.delete(x[1]));
+      return out;
+    },
+    writeBatch: () => { const w = []; return { set: (r, d) => w.push([r.path, J(d)]), commit: async () => w.forEach(([p, d]) => store.set(p, J(d))) }; }
+  };
+})();
+function demoSeed() {
+  const y = new Date().getFullYear(), m = String(new Date().getMonth() + 1).padStart(2, "0");
+  const d = n => `${y}-${m}-${String(n).padStart(2, "0")}`;
+  const now = new Date().toISOString();
+  return {
+    format: "cvs-backup-v1", startDate: `${y}-01-01`,
+    options: { surgeons: ["王醫師", "李醫師", "張醫師"] },
+    openHeart: [
+      { id: "d1", mrn: "1023456", name: "陳大文", sex: "男", dob: "1958-04-12", surgeryDate: d(2), surgeon: "王醫師", diagnosis: ["CAD"], procedure: ["CABG"], cpb: 132, cpbRuns: [{ start: "09:10", stop: "11:22", minutes: 132 }], axc: 85, axcRuns: [{ start: "09:30", stop: "10:55", minutes: 85 }], lowFlow: 0, lowFlowRuns: [], transferCode: "P8207(自行收治)", code1808718: [], supplyUsage: [{ code: "1808771", qty: 1 }, { code: "1808731", qty: 1 }], updatedAt: now },
+      { id: "d2", mrn: "1034567", name: "林美玲", sex: "女", dob: "1966-09-03", surgeryDate: d(5), surgeon: "李醫師", diagnosis: ["AS", "MR"], procedure: ["AVR", "MVR"], cpb: 178, cpbRuns: [{ start: "", stop: "", minutes: 178 }], axc: 120, axcRuns: [{ start: "", stop: "", minutes: 120 }], lowFlow: 0, lowFlowRuns: [], transferCode: "P8206(外院轉入)", transferHospital: "示範醫院", code1808718: ["1808718"], supplyUsage: [{ code: "1808718", qty: 1 }, { code: "1807114", qty: 4, used: 3 }], updatedAt: now },
+      { id: "d3", mrn: "1045678", name: "黃志明", sex: "男", dob: "1971-01-20", surgeryDate: d(9), surgeon: "張醫師", diagnosis: ["TYPE A"], procedure: ["Ascending replacement", "Total Arch"], cpb: 245, cpbRuns: [{ start: "", stop: "", minutes: 245 }], axc: 140, axcRuns: [{ start: "", stop: "", minutes: 140 }], lowFlow: 38, lowFlowRuns: [{ start: "", stop: "", minutes: 38 }], transferCode: "P8206(外院轉入)", code1808718: [], supplyUsage: [], updatedAt: now }
+    ],
+    ecmo: [
+      { id: "e1", mrn: "2011223", name: "吳建國", sex: "男", dob: "1975-06-30", surgeryDate: d(4), surgeon: "王醫師", diagnosis: ["cardiogenic shock"], mode: "V-A ECMO", location: "Cath room", start: d(4) + "T14:00", stop: d(8) + "T10:00", duration: "92", oxygenators: [{ date: d(4), codes: ["1808797"] }, { date: d(7), codes: ["1808194"] }], dischargeStatus: "存活出院", supplyUsage: [{ code: "17A", qty: 1 }, { code: "21V", qty: 1 }], updatedAt: now },
+      { id: "e2", mrn: "2022334", name: "周雅婷", sex: "女", dob: "1990-02-14", surgeryDate: d(7), surgeon: "李醫師", diagnosis: ["ARDS"], mode: "V-V ECMO", location: "MICU", oxygenators: [{ date: d(7), codes: ["1808816"] }], supplyUsage: [{ code: "23V", qty: 1 }], updatedAt: now }
+    ],
+    tavi: [
+      { id: "t1", mrn: "3011223", name: "許阿明", sex: "男", dob: "1940-11-02", surgeryDate: d(3), surgeon: "張醫師", code1808194: "是", updatedAt: now },
+      { id: "t2", mrn: "3022334", name: "鄭秀英", sex: "女", dob: "1943-07-18", surgeryDate: d(6), surgeon: "王醫師", code1808194: "否", updatedAt: now }
+    ],
+    catalog: [],
+    stock: [
+      { key: "1808771", variant: "", stock: 2, pending: 1, safety: 3 }, { key: "1808731", variant: "", stock: 4, pending: 1, safety: 3 },
+      { key: "1808718", variant: "", stock: 3, pending: 1, safety: 2 }, { key: "1807114", variant: "", stock: 1, pending: 0, safety: 0 },
+      { key: "17A", variant: "", stock: 2, pending: 1, safety: 3 }, { key: "21V", variant: "", stock: 3, pending: 1, safety: 3 },
+      { key: "23V", variant: "", stock: 0, pending: 1, safety: 1 }, { key: "1808797", variant: "", stock: 1, pending: 1, safety: 2 },
+      { key: "1808816", variant: "", stock: 2, pending: 1, safety: 1 }, { key: "18081971", variant: "24Fr", stock: 5, pending: 0, safety: 2 }
+    ],
+    orders: [{ id: "o-demo-1", createdAt: new Date(Date.now() - 3 * 864e5).toISOString(), createdBy: "demo@example.com", status: "已申請", note: "示範廠商", items: [{ key: "1808109", variant: "", qty: 2, received: 1 }, { key: "1808366", variant: "", qty: 3 }] }],
+    log: [
+      { time: now, user: "demo@example.com", type: "病例使用", key: "1808771", variant: "", dStock: -1, dPending: 1, note: `OPEN HEART 陳大文（1023456）${d(2)}` },
+      { time: now, user: "demo@example.com", type: "病例使用", key: "17A", variant: "", dStock: -1, dPending: 1, note: `ECMO 吳建國（2011223）${d(4)}` }
+    ],
+    misc: { taviCredit: [{ id: "c1", date: `${y}-01-01`, type: "增加", qty: 3, purpose: "期初結餘", createdBy: "demo@example.com" }, { id: "c2", date: d(1), type: "動用", qty: 1, purpose: "教學", note: "示範課程", createdBy: "demo@example.com" }] }
+  };
+}
+
+/* =========================================================
+   介面（手機優先）
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CUR_YEAR = String(new Date().getFullYear());
+const FAIL = Symbol("fail");
+const KSEP = "||";
+const CATALOG_CATEGORIES = ["氧合器", "管路套組", "心肌保護", "動脈插管", "靜脈插管", "Vent／Sump", "過濾／脫水", "自體輸血", "Oxygenator", "ECMO 動脈插管", "ECMO 靜脈插管", "其他"];
+
+const TYPES = {
+  oh: { label: "OPEN HEART", key: "openHeart", save: "saveOpenHeart", del: "deleteOpenHeart", scope: "OPEN HEART" },
+  ecmo: { label: "ECMO", key: "ecmo", save: "saveEcmo", del: "deleteEcmo", scope: "ECMO" },
+  tavi: { label: "TAVI", key: "tavi", save: "saveTavi", del: "deleteTavi", scope: "TAVI" }
+};
+const OPTION_LABELS = {
+  surgeons: "手術醫師（三頁共用）", ohDiagnosis: "OPEN HEART－診斷", ohProcedure: "OPEN HEART－術式",
+  ohTransferCode: "OPEN HEART－區域聯防處置碼", oh1808718: "OPEN HEART－1808718",
+  ecmoDiagnosis: "ECMO－診斷", ecmoMode: "ECMO－MODE", ecmoLocation: "ECMO－放置地點",
+  oxygenatorCode: "ECMO－Oxygenator 料號", dischargeStatus: "ECMO－出院情形", comorbidities: "ECMO－Comorbidities",
+  taviCode1808194: "TAVI－1808194", runningEcmoMode: "交班看板－Running ECMO 模式"
+};
+
+const st = {
+  email: "", options: {}, recs: { oh: [], ecmo: [], tavi: [] },
+  supply: { catalog: [], stock: [], orders: [], log: [], startDate: "" }, taviCredit: [],
+  view: "home", type: "oh", year: { oh: CUR_YEAR, ecmo: CUR_YEAR, tavi: CUR_YEAR },
+  statF: { oh: "", ecmo: "", tavi: "" }, q: { oh: "", ecmo: "", tavi: "" },
+  supTab: "pending", pendSel: {}, pendMode: "", orderNote: "",
+  countMode: false, countDraft: {}, countNote: "盤點", stockQ: "", stockScope: "", stockLow: false, stockInactive: false,
+  usage: null, oxyQ: null, logQ: "", loaded: false
+};
+
+/* ---------- 小工具 ---------- */
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function setBusy(text) { $("busy").hidden = !text; if (text) $("busyText").textContent = text; }
+async function call(fn, args = [], busyText = "處理中…") {
+  setBusy(busyText);
+  try { return await API[fn](...args); }
+  catch (e) { console.error(e); setBusy(false); alert("操作失敗：\n" + (e && e.message || e)); return FAIL; }
+  finally { setBusy(false); }
+}
+const sk = (k, v) => String(k || "").trim() + KSEP + String(v || "").trim();
+const parseSk = s => { const i = s.indexOf(KSEP); return i < 0 ? { key: s, variant: "" } : { key: s.slice(0, i), variant: s.slice(i + KSEP.length) }; };
+const catalogItem = key => st.supply.catalog.find(x => x.key === key);
+const itemLabel = (k, v) => { const c = catalogItem(k); return (c ? c.name : k) + (v ? " " + v : ""); };
+const itemCode = k => { const c = catalogItem(k); return c ? (c.code || "") : k; };
+const itemMode = k => { const c = catalogItem(k); return c ? c.mode || "" : ""; };
+const modeTag = m => m ? `<span class="tag m-${esc(m)}">${esc(m)}</span>` : "";
+const catOrder = c => { const i = CATALOG_CATEGORIES.indexOf(c); return i < 0 ? 99 : i; };
+const today = () => new Date().toLocaleDateString("sv-SE");
+const shortUser = e => String(e || "").split("@")[0];
+function fmtDateTime(iso) {
+  const d = new Date(iso); if (isNaN(d)) return String(iso || "");
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear() - 1911}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function localDateAge(ds) {
+  if (!ds) return "";
+  const dob = new Date(ds + "T00:00:00"); if (isNaN(dob)) return "";
+  const t = new Date(); let a = t.getFullYear() - dob.getFullYear();
+  const m = t.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && t.getDate() < dob.getDate())) a--;
+  return a >= 0 ? a : "";
+}
+function isoToMinguo(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[1] - 1911}/${m[2]}/${m[3]}` : String(iso || "");
+}
+const findOpt = (k, needle) => (st.options[k] || []).find(o => o.indexOf(needle) > -1) || "";
+function deriveTransferCode(r) {
+  if (r.transferCode) return r.transferCode;
+  if (r.p8206) return findOpt("ohTransferCode", "P8206");
+  if (r.p8207) return findOpt("ohTransferCode", "P8207");
+  return "";
+}
+function runMinutes(a, b) {
+  if (!a || !b) return null;
+  const [sh, sm] = a.split(":").map(Number), [eh, em] = b.split(":").map(Number);
+  if ([sh, sm, eh, em].some(isNaN)) return null;
+  let m = eh * 60 + em - (sh * 60 + sm); if (m < 0) m += 1440; return m;
+}
+const sumRuns = runs => (runs || []).reduce((s, r) => s + (Number(r.minutes) || 0), 0);
+function csvCell(v) { const s = Array.isArray(v) ? v.join(" | ") : String(v ?? ""); return `"${s.replaceAll('"', '""')}"`; }
+function downloadText(name, text, type = "text/csv;charset=utf-8;") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function copyText(text) {
+  const done = () => toast("已複製，可直接貼到 LINE 或 Email");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+  else fallback();
+  function fallback() {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { prompt("請手動複製：", text); }
+    ta.remove();
+  }
+}
+const ICON = {
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  chev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9m0 0-5 5m5-5 5 5M4 3h16"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
+};
+const stepper = (v, attrs = "", min = 0) =>
+  `<span class="stepper${Number(v) ? " on" : ""}"><button type="button" data-step="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" ${min === null ? "" : `min="${min}"`} value="${esc(v)}" ${attrs}><button type="button" data-step="1" aria-label="增加">＋</button></span>`;
+const chip = (label, on, attrs = "", sm = false) =>
+  `<button type="button" class="chip${sm ? " sm" : ""}" aria-pressed="${on ? "true" : "false"}" ${attrs}>${esc(label)}</button>`;
+const searchBox = (val, attrs, ph) =>
+  `<div class="search">${ICON.search}<input type="search" value="${esc(val)}" placeholder="${esc(ph)}" ${attrs}></div>`;
+
+/* 步進器：通用 ＋／− */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const inp = b.parentElement.querySelector("input");
+  const min = inp.hasAttribute("min") ? Number(inp.min) : -Infinity;
+  const max = inp.hasAttribute("max") ? Number(inp.max) : Infinity;
+  inp.value = Math.min(max, Math.max(min, (Math.floor(Number(inp.value)) || 0) + Number(b.dataset.step)));
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+});
+document.addEventListener("input", e => {
+  const s = e.target.closest(".stepper"); if (s) s.classList.toggle("on", !!Number(e.target.value));
+});
+
+/* ---------- 全螢幕表單（可疊兩層；手機返回鍵會關閉） ---------- */
+const stack = [];
+function openSheet({ title, body = "", foot = "", right = "" }) {
+  const back = document.createElement("div"); back.className = "backdrop";
+  const el = document.createElement("section"); el.className = "sheet"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title);
+  el.innerHTML = `<div class="sh-head"><button type="button" class="icon-btn" data-close aria-label="關閉">${ICON.close}</button><h2>${esc(title)}</h2>${right}</div>
+    <div class="sh-body">${body}</div>${foot ? `<div class="sh-foot">${foot}</div>` : ""}`;
+  el.style.zIndex = 50 + stack.length * 2; back.style.zIndex = 49 + stack.length * 2;
+  $("sheets").append(back, el);
+  el.q = s => el.querySelector(s); el.qa = s => [...el.querySelectorAll(s)];
+  el.body = el.q(".sh-body"); el.back = back;
+  el.setBody = html => { const top = el.body.scrollTop; el.body.innerHTML = html; el.body.scrollTop = top; };
+  el.q("[data-close]").onclick = () => closeSheet();
+  back.onclick = () => closeSheet();
+  stack.push(el);
+  try { history.pushState({ sheet: stack.length }, ""); } catch (e) {}
+  requestAnimationFrame(() => { el.classList.add("open"); back.classList.add("show"); });
+  return el;
+}
+function closeSheet() {
+  if (!stack.length) return;
+  const n = stack.length, top = stack[n - 1];
+  try { history.back(); } catch (e) {}
+  // 有些瀏覽器框架不會觸發返回事件，0.4 秒後還沒關就直接關
+  setTimeout(() => { if (stack.length === n && stack[n - 1] === top) popTop(true); }, 400);
+}
+function closeSheetNow(el) {
+  el.dirty = false;
+  if (stack[stack.length - 1] === el) closeSheet();
+}
+window.addEventListener("popstate", () => popTop(false));
+function popTop(direct) {
+  const el = stack[stack.length - 1]; if (!el) return;
+  if (el.dirty && !confirm("還沒儲存，確定要離開嗎？")) { if (!direct) history.pushState({ sheet: stack.length }, ""); return; }
+  stack.pop();
+  el.classList.remove("open"); el.back.classList.remove("show");
+  setTimeout(() => { el.remove(); el.back.remove(); }, 230);
+  if (el.onClosed) el.onClosed();
+}
+
+/* =========================================================
+   主畫面
+   ========================================================= */
+const VIEW_TITLES = { home: "心臟外科個案統計", cases: "病例", supplies: "衛材管理", more: "更多" };
+function go(view, opts = {}) {
+  st.view = view; Object.assign(st, opts);
+  if (view !== "supplies") st.countMode = false;
+  render(); window.scrollTo(0, 0);
+}
+function render() {
+  if (!st.loaded) return;
+  $("title").textContent = VIEW_TITLES[st.view];
+  document.querySelectorAll("#tabbar [data-go]").forEach(b => { if (b.dataset.go !== st.view) b.removeAttribute("aria-current"); else b.setAttribute("aria-current", "page"); });
+  const focusId = document.activeElement && document.activeElement.id;
+  $("main").innerHTML = VIEWS[st.view]();
+  if (focusId && $(focusId) && $(focusId).tagName === "INPUT") { const i = $(focusId); i.focus(); const v = i.value; try { i.setSelectionRange(v.length, v.length); } catch (e) {} }
+  const fab = $("fab");
+  fab.hidden = !(st.view === "home" || st.view === "cases");
+  $("fabText").textContent = st.view === "cases" ? "新增 " + TYPES[st.type].label : "新增病例";
+  renderActionbar();
+  const pc = stockRows().filter(r => r.pending > 0).length;
+  $("supDot").hidden = !pc; $("supDot").textContent = pc;
+}
+document.querySelectorAll("#tabbar [data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+$("fab").onclick = () => st.view === "cases" ? openCaseForm(st.type) : chooseNewType();
+$("refreshBtn").onclick = () => loadData();
+
+const VIEWS = {};
+
+/* ---------- 首頁 ---------- */
+VIEWS.home = () => {
+  const y = CUR_YEAR;
+  const cnt = t => st.recs[t].filter(r => recordYear(r) === y).length;
+  const rows = stockRows();
+  const pend = rows.filter(r => r.pending > 0).length;
+  const open = st.supply.orders.filter(o => o.status === "已申請").length;
+  const low = rows.filter(r => isLow(r)).length;
+  const recent = ["oh", "ecmo", "tavi"].flatMap(t => st.recs[t].map(r => ({ t, r })))
+    .sort((a, b) => String(b.r.updatedAt || "").localeCompare(String(a.r.updatedAt || ""))).slice(0, 6);
+  const d = new Date();
+  return `
+  <div class="card">
+    <div class="mut small">${d.getFullYear() - 1911}/${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）</div>
+    <h2 style="margin:2px 0 12px;font-size:20px">新增病例</h2>
+    <div class="tile-grid">
+      ${["oh", "ecmo", "tavi"].map(t => `<button class="btn pri quick" data-act="newCase" data-t="${t}"><span style="font-size:22px;line-height:1">＋</span>${TYPES[t].label}</button>`).join("")}
+    </div>
+  </div>
+  <div class="sec-title"><h2>${y} 年例數</h2></div>
+  <div class="tile-grid">
+    ${["oh", "ecmo", "tavi"].map(t => `<button class="stat" data-act="gotoCases" data-t="${t}"><div class="n num">${cnt(t)}</div><div class="l">${TYPES[t].label}</div></button>`).join("")}
+  </div>
+  <div class="sec-title"><h2>衛材待辦</h2></div>
+  <div class="card menu">
+    <button data-act="gotoSup" data-tab="pending">${ICON.list}<span class="grow">待申請品項</span><b class="num ${pend ? "warn" : "mut"}">${pend}</b>${ICON.chev}</button>
+    <button data-act="gotoSup" data-tab="orders">${ICON.box}<span class="grow">等待到貨的叫貨單</span><b class="num ${open ? "warn" : "mut"}">${open}</b>${ICON.chev}</button>
+    <button data-act="gotoSup" data-tab="stock" data-low="1">${ICON.chart}<span class="grow">低於安全存量</span><b class="num ${low ? "bad" : "mut"}">${low}</b>${ICON.chev}</button>
+  </div>
+  <div class="sec-title"><h2>最近登錄</h2></div>
+  <div class="list">${recent.length ? recent.map(({ t, r }) => caseItem(t, r, TYPES[t].label)).join("") : `<div class="card empty">還沒有病例，按上方按鈕新增第一筆。</div>`}</div>`;
+};
+
+/* ---------- 病例清單 ---------- */
+const recordYear = r => r.surgeryDate ? r.surgeryDate.slice(0, 4) : "未分類";
+const VALVE = ["AVR", "MVR", "TVA", "TVR"];
+const oxyCount = (r, code) => (r.oxygenators || []).reduce((a, o) => a + ((o && o.codes) || []).filter(c => c === code).length, 0);
+const STAT_DEFS = {
+  oh: [
+    ["total", "總例數", () => true],
+    ["cabg", "CABG", r => (r.procedure || []).includes("CABG")],
+    ["valve", "VALVE", r => (r.procedure || []).some(x => VALVE.includes(x))],
+    ["typeA", "TYPE A", r => (r.diagnosis || []).includes("TYPE A")],
+    ["transfer", "外院轉入", r => deriveTransferCode(r).indexOf("P8206") > -1],
+    ["c1808718", "1808718", r => (r.code1808718 || []).length > 0]
+  ],
+  ecmo: [
+    ["total", "總例數", () => true],
+    ["va", "V-A ECMO", r => r.mode === "V-A ECMO"],
+    ["vv", "V-V ECMO", r => r.mode === "V-V ECMO"],
+    ["o194", "1808194 顆數", r => oxyCount(r, "1808194") > 0, rs => rs.reduce((a, r) => a + oxyCount(r, "1808194"), 0)],
+    ["o797", "1808797 顆數", r => oxyCount(r, "1808797") > 0, rs => rs.reduce((a, r) => a + oxyCount(r, "1808797"), 0)]
+  ],
+  tavi: [
+    ["total", "總例數", () => true],
+    ["yes", "1808194 是", r => r.code1808194 === "是"],
+    ["no", "1808194 否", r => r.code1808194 === "否"]
+  ]
+};
+function caseItem(t, r, prefix, idx) {
+  const tags = [];
+  if (prefix) tags.push(`<span class="tag pri">${esc(prefix)}</span>`);
+  let sub = `${esc(r.mrn)} · ${esc(isoToMinguo(r.surgeryDate))}`;
+  if (t === "oh") {
+    const tc = deriveTransferCode(r);
+    if (tc) tags.push(`<span class="tag ${tc.indexOf("P8206") > -1 ? "m-寄" : "pri"}">${esc(tc)}${r.transferHospital ? "・" + esc(r.transferHospital) : ""}</span>`);
+    (r.procedure || []).forEach(x => tags.push(`<span class="tag">${esc(x)}</span>`));
+    (r.diagnosis || []).slice(0, 3).forEach(x => tags.push(`<span class="tag">${esc(x)}</span>`));
+    const m = v => v === undefined || v === null || v === "" ? "—" : esc(v);
+    sub += `<br><span class="times">CPB <b>${m(r.cpb)}</b>・AXC <b>${m(r.axc)}</b>・Low flow <b>${m(r.lowFlow)}</b> 分</span>`;
+  } else if (t === "ecmo") {
+    if (r.mode) tags.push(`<span class="tag">${esc(r.mode)}</span>`);
+    (r.diagnosis || []).slice(0, 2).forEach(x => tags.push(`<span class="tag">${esc(x)}</span>`));
+    if (r.dischargeStatus) tags.push(`<span class="tag ${r.dischargeStatus === "存活出院" ? "okt" : r.dischargeStatus === "死亡" ? "bad" : ""}">${esc(r.dischargeStatus)}</span>`);
+    if (r.duration) sub += ` · ${esc(r.duration)} 小時`;
+  } else {
+    if (r.code1808194) tags.push(`<span class="tag">1808194 ${esc(r.code1808194)}</span>`);
+  }
+  let oxy = "";
+  if (t === "ecmo") {
+    const list = (r.oxygenators || []).filter(o => o && (o.date || (o.codes || []).length));
+    const n = list.reduce((a, o) => a + (o.codes || []).length, 0);
+    oxy = `<div class="oxyline"><b>氧合器 ${n} 顆</b>${list.length ? list.map(o => `<span class="oxyuse"><span class="mut">${esc(o.date ? isoToMinguo(o.date).replace(/^\d+\//, "") : "日期未填")}</span> ${(o.codes || []).length ? (o.codes || []).map(c => `<b>${esc(c)}</b>`).join("、") : '<span class="warn">未選料號</span>'}</span>`).join("") : '<span class="warn">　尚未登錄</span>'}</div>`;
+  }
+  const age = localDateAge(r.dob);
+  return `<button class="item" data-act="editCase" data-t="${t}" data-id="${esc(r.id)}">
+    ${idx ? `<span class="idx num">${idx}</span>` : ""}
+    <span class="main"><span class="t">${esc(r.name)}</span> <span class="mut small">${age !== "" ? esc(age) + " 歲" : ""}${r.sex ? " " + esc(r.sex) : ""}</span>${r.surgeon ? ` <span class="surg">${esc(r.surgeon)}</span>` : ""}
+    <div class="s">${sub}</div>${oxy}<div>${tags.join("")}</div></span><span class="chev">${ICON.chev}</span></button>`;
+}
+VIEWS.cases = () => {
+  const t = st.type, recs = st.recs[t];
+  const years = [...new Set(recs.map(recordYear))];
+  if (!years.includes(CUR_YEAR)) years.push(CUR_YEAR);
+  years.sort((a, b) => a === "未分類" ? 1 : b === "未分類" ? -1 : b - a);
+  if (!years.includes(st.year[t])) st.year[t] = years[0];
+  const yr = st.year[t];
+  const inYear = recs.filter(r => recordYear(r) === yr);
+  const defs = STAT_DEFS[t];
+  const f = defs.find(d => d[0] === st.statF[t]) || defs[0];
+  const q = st.q[t].trim().toLowerCase();
+  const rows = inYear.filter(f[2]).filter(r => !q || [r.mrn, r.name, r.surgeon, r.mode, r.location, ...(r.diagnosis || []), ...(r.procedure || []), ...(r.comorbidities || [])]
+    .join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (a.surgeryDate || "9").localeCompare(b.surgeryDate || "9") || String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")));
+  // 例數依整年排序計算（篩選時仍顯示原本的第幾例）
+  const order = new Map(inYear.slice().sort((a, b) => (a.surgeryDate || "9").localeCompare(b.surgeryDate || "9") || String(a.updatedAt || "").localeCompare(String(b.updatedAt || ""))).map((r, i) => [r.id, i + 1]));
+  let credit = "";
+  if (t === "tavi") {
+    const s = taviCreditSummary();
+    credit = `<button class="item" data-act="taviCredit" style="margin-bottom:12px"><span class="main"><span class="t">1808194 多計價結餘</span>
+      <div class="s">可供教學等用途；選「是」的 TAVI 自動 ＋1</div></span><span class="b num ${s.left < 0 ? "bad" : ""}" style="font-size:24px;align-self:center">${s.left}</span><span class="chev">${ICON.chev}</span></button>`;
+  }
+  return `
+  <div class="sticky-seg"><div class="seg" role="group" aria-label="病例類別">
+    ${["oh", "ecmo", "tavi"].map(x => `<button aria-pressed="${x === t}" data-act="setType" data-t="${x}">${TYPES[x].label}</button>`).join("")}
+  </div></div>
+  <div class="hscroll" style="margin-top:8px">${years.map(y => chip(y === "未分類" ? "未分類" : y + " 年", y === yr, `data-act="setYear" data-y="${esc(y)}"`, true)).join("")}</div>
+  <div class="stats">${defs.map(([k, l, fn, cnt]) => `<button class="stat" aria-pressed="${f[0] === k && k !== "total"}" data-act="statF" data-k="${k}"><div class="n num">${cnt ? cnt(inYear) : inYear.filter(fn).length}</div><div class="l">${esc(l)}</div></button>`).join("")}</div>
+  ${credit}
+  <div class="row" style="margin-bottom:10px">
+    <div class="grow">${searchBox(st.q[t], `id="caseSearch" data-in="caseQ"`, "搜尋姓名、病歷號、診斷、醫師")}</div>
+    <button class="btn sm" data-act="exportCSV" style="min-height:46px">${ICON.down}CSV</button>
+  </div>
+  <div class="mut small" style="margin:0 2px 8px">${esc(yr === "未分類" ? "未分類" : yr + " 年")}${f[0] !== "total" ? "・" + esc(f[1].replace(" 顆數", " 使用")) : ""}：${rows.length} 例${f[0] !== "total" ? `　<button class="btn ghost sm" data-act="statF" data-k="total" style="min-height:28px;padding:0 4px">清除篩選</button>` : ""}</div>
+  <div class="list two">${rows.length ? rows.map(r => caseItem(t, r, "", order.get(r.id))).join("") : `<div class="card empty">${q || f[0] !== "total" ? "沒有符合的病例" : "這一年還沒有病例"}</div>`}</div>`;
+};
+
+/* ---------- 衛材 ---------- */
+function stockMap() { const m = {}; st.supply.stock.forEach(e => m[sk(e.key, e.variant)] = e); return m; }
+function appliedMap() {
+  const m = {};
+  st.supply.orders.filter(o => o.status === "已申請").forEach(o => (o.items || []).forEach(it => {
+    const left = Math.max((Number(it.qty) || 0) - (Number(it.received) || 0), 0);
+    if (left) { const k = sk(it.key, it.variant); m[k] = (m[k] || 0) + left; }
+  }));
+  return m;
+}
+function stockRows() {
+  const sm = stockMap(), am = appliedMap(), rows = [], seen = new Set();
+  const push = (key, variant, item) => {
+    const k = sk(key, variant); if (seen.has(k)) return; seen.add(k);
+    const e = sm[k] || {};
+    rows.push({ sk: k, key, variant, item, category: item ? item.category : "其他", scope: item ? item.scope : "共用",
+      stock: Number(e.stock) || 0, pending: Number(e.pending) || 0, safety: Number(e.safety) || 0, applied: am[k] || 0, inactive: !item || !item.active });
+  };
+  st.supply.catalog.filter(x => x.active).forEach(x => ((x.variants || []).length ? x.variants : [""]).forEach(v => push(x.key, v, x)));
+  Object.keys(sm).forEach(k => { const p = parseSk(k); push(p.key, p.variant, catalogItem(p.key)); });
+  Object.keys(am).forEach(k => { const p = parseSk(k); push(p.key, p.variant, catalogItem(p.key)); });
+  const idx = k => { const i = st.supply.catalog.findIndex(x => x.key === k); return i < 0 ? 9999 : i; };
+  return rows.sort((a, b) => catOrder(a.category) - catOrder(b.category) || idx(a.key) - idx(b.key) || String(a.variant).localeCompare(b.variant));
+}
+const isLow = r => r.safety > 0 && r.stock < r.safety && !(r.item && r.item.surplusOnly);
+function pendingSources(k) {
+  const out = [];
+  for (const l of st.supply.log) {
+    if (sk(l.key, l.variant) !== k) continue;
+    if (l.type === "送出申請") break;
+    if (l.dPending > 0) out.push(`${l.type === "病例使用" ? "" : l.type + "："}${l.note}${l.dPending > 1 ? " ×" + l.dPending : ""}`);
+  }
+  return out;
+}
+
+VIEWS.supplies = () => {
+  const rows = stockRows();
+  const pend = rows.filter(r => r.pending > 0).length;
+  const open = st.supply.orders.filter(o => o.status === "已申請").length;
+  const tabs = [["pending", `待申請${pend ? " " + pend : ""}`], ["orders", `叫貨單${open ? " " + open : ""}`], ["stock", "庫存"], ["stats", "統計"]];
+  return `<div class="sticky-seg"><div class="seg" role="group" aria-label="衛材功能">
+    ${tabs.map(([k, l]) => `<button aria-pressed="${st.supTab === k}" data-act="supTab" data-tab="${k}">${l}</button>`).join("")}</div></div>
+    <div style="margin-top:8px">${SUP[st.supTab](rows)}</div>`;
+};
+const SUP = {};
+SUP.pending = rows => {
+  const list = rows.filter(r => r.pending > 0).filter(r => {
+    const m = r.item ? r.item.mode : ""; return !st.pendMode || (st.pendMode === "none" ? !m : m === st.pendMode);
+  });
+  list.forEach(r => { if (!st.pendSel[r.sk]) st.pendSel[r.sk] = { on: true, qty: r.pending }; });
+  return `
+  <div class="row" style="margin-bottom:10px">
+    <div class="chips grow">${[["", "全部"], ["寄", "寄"], ["購", "購"], ["none", "未標示"]].map(([v, l]) => chip(l, st.pendMode === v, `data-act="pendMode" data-v="${v}"`, true)).join("")}</div>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn sm" data-act="manualPending">＋ 手動加入</button>
+    <button class="btn sm" data-act="fillSafety">補足安全存量缺額</button>
+  </div>
+  <p class="mut small" style="margin:0 2px 10px">病例登錄的耗材會自動累加到這裡。勾選要叫的品項、確認數量，再按下方「送出申請」。</p>
+  ${list.length ? `<div class="row" style="margin:0 2px 8px"><label class="row small b"><input type="checkbox" data-act="pendAll" ${list.every(r => st.pendSel[r.sk].on) ? "checked" : ""}> 全選</label></div>` : ""}
+  ${list.length ? list.map(r => {
+    const sel = st.pendSel[r.sk], src = pendingSources(r.sk);
+    return `<div class="card pend" style="padding:12px 14px;margin-bottom:8px">
+      <label class="ck"><input type="checkbox" data-pck="${esc(r.sk)}" ${sel.on ? "checked" : ""} aria-label="選取 ${esc(itemLabel(r.key, r.variant))}"></label>
+      <div><div class="b">${esc(itemLabel(r.key, r.variant))} ${modeTag(r.item ? r.item.mode : "")}</div>
+        <div class="mut small">${esc(itemCode(r.key))}　待申請 <b class="warn">${r.pending}</b>　現有 <b class="${isLow(r) || r.stock < 0 ? "bad" : ""}">${r.stock}</b>${r.safety ? "　安全 " + r.safety : ""}</div>
+        ${src.length ? `<div class="src">${src.slice(0, 3).map(esc).join("<br>")}${src.length > 3 ? `<br>…等 ${src.length} 筆` : ""}</div>` : ""}</div>
+      <div class="bottom"><span class="small mut">本次申請</span>${stepper(sel.qty, `data-pqty="${esc(r.sk)}" aria-label="本次申請數量"`)}</div>
+    </div>`;
+  }).join("") : `<div class="card empty">目前沒有待申請的品項</div>`}`;
+};
+function orderCard(o, open) {
+  const partial = (o.items || []).some(it => Number(it.received) > 0);
+  const status = o.status === "已到貨" ? `已到齊 ${fmtDateTime(o.receivedAt)}` : o.status === "已申請" ? (partial ? "部分到貨" : "等待到貨") : `${o.status} ${fmtDateTime(o.cancelledAt)}`;
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><div><b>${esc(fmtDateTime(o.createdAt))}</b>
+      <span class="tag ${o.status === "已申請" ? "m-寄" : o.status === "已到貨" ? "okt" : ""}">${esc(status)}</span></div>
+      <span class="mut tiny">${esc(shortUser(o.createdBy))} 建立</span></div>
+    ${o.note ? `<div class="mut small" style="margin-bottom:4px">備註：${esc(o.note)}</div>` : ""}
+    ${(o.items || []).map(it => {
+      const rec = Number(it.received) || 0, left = Math.max(it.qty - rec, 0);
+      const prog = it.cancelled ? `<span class="mut small">已到 ${rec}，取消 ${it.cancelled}</span>`
+        : rec && left ? `<span class="small">已到 ${rec}，<b class="bad">尚欠 ${left}</b></span>`
+        : rec ? `<b class="ok small">已到齊</b>` : open ? `<span class="warn small">尚未到貨</span>` : "";
+      return `<div class="oline ${open && !left ? "done" : ""}"><span>${esc(itemLabel(it.key, it.variant))} ${modeTag(itemMode(it.key))}<br><span class="mut tiny">${esc(itemCode(it.key))}</span></span>
+        <span style="text-align:right">申請 <b class="num">${it.qty}</b><br>${prog}</span></div>`;
+    }).join("")}
+    <div class="row" style="margin-top:10px">
+      ${open ? `<button class="btn okb sm grow" data-act="receive" data-id="${esc(o.id)}">登錄到貨</button>` : ""}
+      <button class="btn sm ${open ? "" : "grow"}" data-act="copyOrder" data-id="${esc(o.id)}">複製文字</button>
+      ${open ? `<button class="btn danger sm" data-act="cancelOrder" data-id="${esc(o.id)}">取消</button>` : ""}
+    </div></div>`;
+}
+SUP.orders = () => {
+  const open = st.supply.orders.filter(o => o.status === "已申請"), closed = st.supply.orders.filter(o => o.status !== "已申請");
+  return `<p class="mut small" style="margin:0 2px 10px">貨到後按「登錄到貨」填實到數量。可以分次到貨，沒到齊的會繼續留在這裡。</p>
+    ${open.length ? open.map(o => orderCard(o, true)).join("") : `<div class="card empty">目前沒有等待到貨的叫貨單</div>`}
+    <details class="card"><summary>已結案（近半年）${closed.length ? " " + closed.length + " 張" : ""}</summary><div style="margin-top:12px">
+    ${closed.length ? closed.map(o => orderCard(o, false)).join("") : `<div class="mut">沒有紀錄</div>`}</div></details>`;
+};
+SUP.stock = rows => {
+  const q = st.stockQ.trim().toLowerCase();
+  const list = rows.filter(r => {
+    if (st.stockScope && r.scope !== st.stockScope && r.scope !== "共用") return false;
+    if (st.stockLow && !isLow(r)) return false;
+    if (r.inactive && !st.stockInactive && !r.applied) return false;
+    if (q && !(itemLabel(r.key, r.variant) + " " + itemCode(r.key)).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  let lastCat = null;
+  return `
+  ${searchBox(st.stockQ, `id="stockSearch" data-in="stockQ"`, "搜尋品項或計價碼")}
+  <div class="chips" style="margin:10px 0">
+    ${[["", "全部"], ["OPEN HEART", "OPEN HEART"], ["ECMO", "ECMO"]].map(([v, l]) => chip(l, st.stockScope === v, `data-act="stockScope" data-v="${v}"`, true)).join("")}
+    ${chip("只看低庫存", st.stockLow, `data-act="stockLow"`, true)}
+    ${chip("顯示停用", st.stockInactive, `data-act="stockInactive"`, true)}
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    ${st.countMode ? `<span class="warn b small grow">盤點中：直接改「現有」數字，改完按下方「儲存盤點」</span>`
+      : `<button class="btn pri sm" data-act="countMode">盤點／修改數量</button><span class="mut small grow">紅色＝低於安全存量</span>`}
+  </div>
+  ${list.length ? list.map(r => {
+    const head = r.category !== lastCat ? `<div class="cat-title">${esc(r.category)}</div>` : ""; lastCat = r.category;
+    const surplus = r.item && r.item.surplusOnly;
+    const d = st.countDraft[r.sk] || {};
+    const sv = d.stock !== undefined ? d.stock : r.stock, fv = d.safety !== undefined ? d.safety : r.safety;
+    const right = st.countMode
+      ? `<div style="display:grid;gap:6px;justify-items:end"><div class="row"><span class="small mut">現有</span>${stepper(sv, `data-cnt="stock" data-sk="${esc(r.sk)}" aria-label="現有數量"`, null)}</div>
+         ${surplus ? "" : `<div class="row"><span class="small mut">安全存量</span>${stepper(fv, `data-cnt="safety" data-sk="${esc(r.sk)}" aria-label="安全存量"`)}</div>`}</div>`
+      : `<div class="big num ${isLow(r) || r.stock < 0 ? "bad" : ""}">${r.stock}</div>`;
+    return `${head}<div class="stk ${r.inactive ? "inactive" : ""}"><div class="nm"><div class="b">${esc(itemLabel(r.key, r.variant))} ${modeTag(r.item ? r.item.mode : "")}${r.inactive ? ' <span class="tag">停用</span>' : ""}</div>
+      <div class="mut small">${esc(itemCode(r.key))}${surplus ? "　溢貨（多出的包數），不叫貨" : `${r.safety ? "　安全 " + r.safety : ""}${r.pending ? "　待申請 " + r.pending : ""}${r.applied ? "　已申請 " + r.applied : ""}`}</div></div>${right}</div>`;
+  }).join("") : `<div class="card empty">沒有符合的品項</div>`}
+  <button class="btn block" style="margin-top:10px" data-act="catalog">${ICON.gear} 管理耗材品項（新增、修改、停用）</button>`;
+};
+SUP.stats = () => {
+  const u = st.usage || { source: "", start: monthStart(0), end: today() };
+  const o = st.oxyQ || { start: monthStart(0), end: today() };
+  return `
+  <div class="card"><h3>ECMO Oxygenator 用量</h3>
+    <p class="mut small" style="margin-top:-6px">依每筆 Oxygenator 的「使用時間」計算，適合每月盤點。</p>
+    ${dateRange("oxy", o)}
+    <div id="oxyResult" style="margin-top:12px">${o.result || ""}</div>
+  </div>
+  <div class="card"><h3>耗材用量統計</h3>
+    <div class="chips" style="margin-bottom:10px">${[["", "OPEN HEART＋ECMO"], ["OPEN HEART", "OPEN HEART"], ["ECMO", "ECMO"]].map(([v, l]) => chip(l, (u.source || "") === v, `data-act="usageSrc" data-v="${v}"`, true)).join("")}</div>
+    ${dateRange("usage", u)}
+    <div id="usageResult" style="margin-top:12px">${u.result || ""}</div>
+  </div>
+  <details class="card"><summary>異動紀錄（最近 400 筆）</summary><div style="margin-top:12px">
+    ${searchBox(st.logQ, `id="logSearch" data-in="logQ"`, "搜尋品項、病人、類型")}
+    <div id="logList" style="margin-top:10px">${logListHtml()}</div></div></details>`;
+};
+function monthStart(back) { const d = new Date(); d.setMonth(d.getMonth() - back, 1); return d.toLocaleDateString("sv-SE"); }
+function monthEnd(back) { const d = new Date(); d.setMonth(d.getMonth() - back + 1, 0); return d.toLocaleDateString("sv-SE"); }
+function dateRange(kind, v) {
+  return `<div class="chips" style="margin-bottom:10px">
+    ${chip("本月", 0, `data-act="quickRange" data-k="${kind}" data-r="this"`, true)}${chip("上個月", 0, `data-act="quickRange" data-k="${kind}" data-r="last"`, true)}
+    ${chip("今年", 0, `data-act="quickRange" data-k="${kind}" data-r="year"`, true)}</div>
+    <div class="fields"><label class="f"><span>起始日期</span><input type="date" id="${kind}Start" value="${esc(v.start)}"></label>
+    <label class="f"><span>結束日期</span><input type="date" id="${kind}End" value="${esc(v.end)}"></label></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri grow" data-act="${kind}Query">查詢</button><button class="btn" data-act="${kind}CSV">${ICON.down}CSV</button></div>`;
+}
+function logListHtml() {
+  const q = st.logQ.trim().toLowerCase();
+  const rows = st.supply.log.filter(l => !q || [l.type, l.note, itemLabel(l.key, l.variant), itemCode(l.key), l.user].join(" ").toLowerCase().includes(q)).slice(0, 200);
+  const sg = n => n > 0 ? "+" + n : n < 0 ? String(n) : "";
+  return rows.length ? rows.map(l => `<div class="oline" style="align-items:flex-start"><span><b>${esc(itemLabel(l.key, l.variant))}</b> <span class="tag">${esc(l.type)}</span><br>
+    <span class="mut tiny">${esc(fmtDateTime(l.time))}・${esc(shortUser(l.user))}</span><br><span class="small">${esc(l.note)}</span></span>
+    <span class="small num" style="text-align:right;white-space:nowrap">${l.dStock ? `現有 <b class="${l.dStock < 0 ? "bad" : "ok"}">${sg(l.dStock)}</b><br>` : ""}${l.dPending ? `待申請 <b>${sg(l.dPending)}</b>` : ""}</span></div>`).join("")
+    : `<div class="mut">沒有紀錄</div>`;
+}
+
+/* ---------- 更多 ---------- */
+VIEWS.more = () => `
+  <div class="card"><div class="mut small">目前登入</div><div class="b" style="font-size:17px;word-break:break-all">${esc(st.email)}</div>
+    <div class="mut small" style="margin-top:6px">庫存自動扣帳起始日：${esc(st.supply.startDate || "—")}（此日前的病例不扣庫存）</div></div>
+  <div class="sec-title"><h2>設定</h2></div>
+  <div class="card menu">
+    <button data-act="optionList">${ICON.list}<span class="grow">管理選項<br><span class="mut tiny">手術醫師、診斷、術式、MODE…</span></span>${ICON.chev}</button>
+    <button data-act="catalog">${ICON.box}<span class="grow">耗材品項主檔<br><span class="mut tiny">新增、修改、停用心肺機與 ECMO 耗材</span></span>${ICON.chev}</button>
+    <button data-act="taviCredit">${ICON.chart}<span class="grow">TAVI 1808194 多計價結餘</span>${ICON.chev}</button>
+  </div>
+  <div class="sec-title"><h2>匯出與備份</h2></div>
+  <div class="card menu">
+    <button data-act="exportAll">${ICON.file}<span class="grow">匯出 CSV（Excel 可開）<br><span class="mut tiny">選擇類別與年度</span></span>${ICON.chev}</button>
+    <button data-act="backup">${ICON.down}<span class="grow">下載完整備份（.json）<br><span class="mut tiny">建議每月一次，存在安全的地方</span></span></button>
+    <button data-act="import">${ICON.up}<span class="grow">匯入資料<br><span class="mut tiny">舊系統匯出檔或備份檔</span></span></button>
+  </div>
+  <div class="card menu" style="margin-top:18px"><button data-act="logout" class="bad">${ICON.out}<span class="grow bad">登出</span></button></div>`;
+
+/* ---------- 底部操作列 ---------- */
+function renderActionbar() {
+  const bar = $("actionbar");
+  if (st.view === "supplies" && st.supTab === "pending") {
+    const rows = stockRows().filter(r => r.pending > 0 && st.pendSel[r.sk] && st.pendSel[r.sk].on && st.pendSel[r.sk].qty > 0)
+      .filter(r => { const m = r.item ? r.item.mode : ""; return !st.pendMode || (st.pendMode === "none" ? !m : m === st.pendMode); });
+    if (!stockRows().some(r => r.pending > 0)) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = `<input class="grow" id="orderNote" data-in="orderNote" placeholder="備註（廠商、聯絡人）" value="${esc(st.orderNote)}" style="min-height:46px">
+      <button class="btn okb" data-act="submitOrder" ${rows.length ? "" : "disabled"}>送出申請（${rows.length}）</button>`;
+  } else if (st.view === "supplies" && st.supTab === "stock" && st.countMode) {
+    const n = countChanges().length;
+    bar.hidden = false;
+    bar.innerHTML = `<button class="btn" data-act="countCancel">取消</button>
+      <input class="grow" id="countNote" data-in="countNote" value="${esc(st.countNote)}" placeholder="說明，例如 12/15 盤點" style="min-height:46px">
+      <button class="btn okb" data-act="countSave">儲存盤點（${n}）</button>`;
+  } else bar.hidden = true;
+  document.body.style.paddingBottom = bar.hidden ? "" : "70px";
+}
+function countChanges() {
+  const out = [];
+  stockRows().forEach(r => {
+    const d = st.countDraft[r.sk]; if (!d) return;
+    const c = parseSk(r.sk); let ch = false;
+    if (d.stock !== undefined && d.stock !== r.stock) { c.stock = d.stock; ch = true; }
+    if (d.safety !== undefined && d.safety !== r.safety) { c.safety = d.safety; ch = true; }
+    if (ch) out.push(c);
+  });
+  return out;
+}
+
+/* ---------- 文字輸入（主畫面） ---------- */
+const INP = {
+  caseQ: el => { st.q[st.type] = el.value; render(); },
+  stockQ: el => { st.stockQ = el.value; render(); },
+  logQ: el => { st.logQ = el.value; $("logList").innerHTML = logListHtml(); },
+  orderNote: el => { st.orderNote = el.value; },
+  countNote: el => { st.countNote = el.value; }
+};
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.in && INP[el.dataset.in]) return INP[el.dataset.in](el);
+  if (el.dataset.pqty) { st.pendSel[el.dataset.pqty].qty = Math.max(0, Math.floor(Number(el.value) || 0)); renderActionbar(); return; }
+  if (el.dataset.cnt) {
+    const d = st.countDraft[el.dataset.sk] = st.countDraft[el.dataset.sk] || {};
+    d[el.dataset.cnt] = el.dataset.cnt === "stock" ? Math.floor(Number(el.value) || 0) : Math.max(0, Math.floor(Number(el.value) || 0));
+    renderActionbar();
+  }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.pck) { st.pendSel[el.dataset.pck].on = el.checked; renderActionbar(); }
+});
+
+/* ---------- 點擊動作 ---------- */
+const ACT = {};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const fn = ACT[b.dataset.act]; if (fn) fn(b, e);
+});
+ACT.newCase = b => openCaseForm(b.dataset.t);
+ACT.gotoCases = b => go("cases", { type: b.dataset.t });
+ACT.gotoSup = b => { st.supTab = b.dataset.tab; st.stockLow = !!b.dataset.low; go("supplies"); };
+ACT.setType = b => { st.type = b.dataset.t; render(); };
+ACT.setYear = b => { st.year[st.type] = b.dataset.y; render(); };
+ACT.statF = b => { st.statF[st.type] = st.statF[st.type] === b.dataset.k ? "" : b.dataset.k; render(); };
+ACT.editCase = b => { const r = st.recs[b.dataset.t].find(x => x.id === b.dataset.id); if (r) openCaseForm(b.dataset.t, r); };
+ACT.supTab = b => { st.supTab = b.dataset.tab; st.countMode = false; render(); window.scrollTo(0, 0); };
+ACT.pendMode = b => { st.pendMode = b.dataset.v; render(); };
+ACT.pendAll = b => { const on = b.checked; stockRows().filter(r => r.pending > 0).forEach(r => { if (st.pendSel[r.sk]) st.pendSel[r.sk].on = on; }); render(); };
+ACT.stockScope = b => { st.stockScope = b.dataset.v; render(); };
+ACT.stockLow = () => { st.stockLow = !st.stockLow; render(); };
+ACT.stockInactive = () => { st.stockInactive = !st.stockInactive; render(); };
+ACT.countMode = () => { st.countMode = true; st.countDraft = {}; render(); };
+ACT.countCancel = () => { if (countChanges().length && !confirm("放棄這次盤點的修改？")) return; st.countMode = false; st.countDraft = {}; render(); };
+ACT.countSave = async () => {
+  const ch = countChanges();
+  if (!ch.length) { st.countMode = false; render(); toast("沒有變更"); return; }
+  const r = await call("adjustSupplyStock", [ch, st.countNote || "盤點"], "正在儲存盤點…");
+  if (r === FAIL) return;
+  st.countMode = false; st.countDraft = {}; applySupply(r); toast(`盤點已儲存（${ch.length} 項）`);
+};
+ACT.submitOrder = async () => {
+  const items = stockRows().filter(r => r.pending > 0).filter(r => { const m = r.item ? r.item.mode : ""; return !st.pendMode || (st.pendMode === "none" ? !m : m === st.pendMode); })
+    .filter(r => st.pendSel[r.sk] && st.pendSel[r.sk].on && st.pendSel[r.sk].qty > 0)
+    .map(r => ({ key: r.key, variant: r.variant, qty: st.pendSel[r.sk].qty }));
+  if (!items.length) return toast("請先勾選要申請的品項");
+  if (!confirm(`送出 ${items.length} 項的叫貨單？\n\n${items.map(it => `・${itemLabel(it.key, it.variant)} × ${it.qty}`).join("\n")}`)) return;
+  const r = await call("createSupplyOrder", [{ items, note: st.orderNote }], "正在建立叫貨單…");
+  if (r === FAIL) return;
+  st.orderNote = ""; st.supTab = "orders"; applySupply(r); window.scrollTo(0, 0); toast("叫貨單已建立，可按「複製文字」傳給廠商");
+};
+ACT.copyOrder = b => {
+  const o = st.supply.orders.find(x => x.id === b.dataset.id); if (!o) return;
+  const g = { 寄: [], 購: [], "": [] };
+  (o.items || []).forEach(it => (g[itemMode(it.key)] || g[""]).push(`・${itemLabel(it.key, it.variant)}${itemCode(it.key) ? "（" + itemCode(it.key) + "）" : ""} × ${it.qty}`));
+  const parts = [`【心臟外科衛材叫貨單】${fmtDateTime(o.createdAt)}`];
+  if (o.note) parts.push(`備註：${o.note}`);
+  if (g.寄.length) parts.push("［寄庫］", ...g.寄);
+  if (g.購.length) parts.push("［採購］", ...g.購);
+  if (g[""].length) parts.push(g.寄.length || g.購.length ? "［其他］" : "", ...g[""]);
+  copyText(parts.filter(Boolean).join("\n"));
+};
+ACT.cancelOrder = async b => {
+  const o = st.supply.orders.find(x => x.id === b.dataset.id); if (!o) return;
+  const partial = (o.items || []).some(it => Number(it.received) > 0);
+  if (!confirm(partial ? "取消這張叫貨單還沒到的品項？尚欠的數量會回到待申請。" : "取消這張叫貨單？數量會回到待申請。")) return;
+  const r = await call("cancelSupplyOrder", [o.id], "正在取消…");
+  if (r !== FAIL) { applySupply(r); toast("叫貨單已取消"); }
+};
+ACT.receive = b => {
+  const o = st.supply.orders.find(x => x.id === b.dataset.id); if (!o) return;
+  const lines = (o.items || []).map(it => ({ it, left: Math.max(it.qty - (Number(it.received) || 0), 0) })).filter(x => x.left);
+  const sh = openSheet({
+    title: "登錄到貨",
+    body: `<p class="mut small" style="margin-top:0">填這次實際到的數量。沒到的填 0，會繼續留在叫貨單上等下次到貨。</p>
+      ${lines.map(({ it, left }, i) => `<div class="stk"><div class="nm"><div class="b">${esc(itemLabel(it.key, it.variant))} ${modeTag(itemMode(it.key))}</div><div class="small">計價碼 <b>${esc(itemCode(it.key) || "（無）")}</b></div><div class="mut small">申請 ${it.qty}，尚欠 ${left}</div></div>
+      ${stepper(left, `data-recv="${i}" max="${left}" aria-label="這次到貨數量"`)}</div>`).join("")}
+      <button class="btn sm" data-zero>全部填 0</button>`,
+    foot: `<button class="btn okb" data-ok>確認到貨</button>`
+  });
+  sh.q("[data-zero]").onclick = () => sh.qa("[data-recv]").forEach(i => { i.value = 0; i.dispatchEvent(new Event("input", { bubbles: true })); });
+  sh.q("[data-ok]").onclick = async () => {
+    const received = sh.qa("[data-recv]").map(i => { const { it, left } = lines[i.dataset.recv]; return { key: it.key, variant: it.variant, qty: Math.min(left, Math.max(0, Math.floor(Number(i.value) || 0))) }; });
+    if (!received.some(x => x.qty > 0)) return toast("請至少填一項到貨數量");
+    const r = await call("receiveSupplyOrder", [o.id, received], "正在登錄到貨…");
+    if (r === FAIL) return;
+    closeSheetNow(sh); applySupply(r); toast("已登錄到貨，庫存已更新");
+  };
+};
+ACT.manualPending = () => {
+  const items = st.supply.catalog.filter(x => x.active && !x.surplusOnly);
+  const sh = openSheet({
+    title: "手動加入待申請",
+    body: `<label class="f"><span>品項</span><select id="mpItem">${items.map(x => `<option value="${esc(x.key)}">${esc(x.name)}${x.code ? "（" + esc(x.code) + "）" : ""}｜${esc(x.scope)}</option>`).join("")}</select></label>
+      <label class="f" id="mpVarWrap" style="margin-top:12px"><span>規格</span><select id="mpVar"></select></label>
+      <div class="row" style="margin-top:14px"><span class="lbl grow" style="margin:0">數量</span>${stepper(1, `id="mpQty"`, 1)}</div>`,
+    foot: `<button class="btn pri" data-ok>加入待申請</button>`
+  });
+  const setVar = () => {
+    const c = catalogItem(sh.q("#mpItem").value); const vs = c && c.variants.length ? c.variants : [];
+    sh.q("#mpVarWrap").hidden = !vs.length;
+    sh.q("#mpVar").innerHTML = vs.map(v => `<option>${esc(v)}</option>`).join("");
+  };
+  sh.q("#mpItem").onchange = setVar; setVar();
+  sh.q("[data-ok]").onclick = async () => {
+    const qty = Math.floor(Number(sh.q("#mpQty").value) || 0);
+    if (qty <= 0) return toast("請輸入數量");
+    const r = await call("addSupplyPending", [[{ key: sh.q("#mpItem").value, variant: sh.q("#mpVarWrap").hidden ? "" : sh.q("#mpVar").value, qty }], "手動加入"], "正在加入…");
+    if (r === FAIL) return;
+    closeSheetNow(sh); applySupply(r); toast("已加入待申請");
+  };
+};
+ACT.fillSafety = async () => {
+  const items = stockRows().filter(r => !(r.item && r.item.surplusOnly)).map(r => ({ key: r.key, variant: r.variant, qty: r.safety - r.stock - r.pending - r.applied })).filter(x => x.qty > 0);
+  if (!items.length) return toast("所有品項都已達安全存量（含待申請與已申請）");
+  if (!confirm(`依「安全存量－現有－待申請－已申請」計算，將加入待申請：\n\n${items.map(it => `・${itemLabel(it.key, it.variant)} 補 ${it.qty}`).join("\n")}`)) return;
+  const r = await call("addSupplyPending", [items, "補足安全存量"], "正在加入…");
+  if (r !== FAIL) { applySupply(r); toast("已加入待申請"); }
+};
+ACT.quickRange = b => {
+  const k = b.dataset.k, r = b.dataset.r;
+  const [s, e] = r === "this" ? [monthStart(0), today()] : r === "last" ? [monthStart(1), monthEnd(1)] : [CUR_YEAR + "-01-01", today()];
+  $(k + "Start").value = s; $(k + "End").value = e;
+  ACT[k + "Query"]();
+};
+ACT.usageSrc = b => { st.usage = { ...(st.usage || {}), source: b.dataset.v, start: $("usageStart").value, end: $("usageEnd").value }; ACT.usageQuery(); };
+function recordUsageLines(r, type) {
+  const out = (r.supplyUsage || []).map(u => ({ date: r.surgeryDate, code: u.code, variant: u.variant || "", qty: Number(u.qty) || 0, used: u.used !== undefined && u.used !== null ? Number(u.used) || 0 : Number(u.qty) || 0 }));
+  if (type === "ECMO") (r.oxygenators || []).forEach(o => (o.codes || []).forEach(c => out.push({ date: o.date || r.surgeryDate, code: c, variant: "", qty: 1, used: 1 })));
+  return out;
+}
+ACT.usageQuery = () => {
+  const source = (st.usage && st.usage.source) || "", start = $("usageStart").value, end = $("usageEnd").value;
+  if (!start || !end) return toast("請選擇起訖日期");
+  const sets = [];
+  if (source !== "ECMO") sets.push(["OPEN HEART", st.recs.oh]);
+  if (source !== "OPEN HEART") sets.push(["ECMO", st.recs.ecmo]);
+  const detail = [], totals = {}, caseIds = new Set(); let caseCount = 0;
+  sets.forEach(([type, recs]) => recs.forEach(r => {
+    if (r.surgeryDate >= start && r.surgeryDate <= end) caseCount++;
+    recordUsageLines(r, type).filter(l => l.date && l.date >= start && l.date <= end).forEach(l => {
+      const k = sk(l.code, l.variant);
+      detail.push({ type, date: l.date, mrn: r.mrn, name: r.name, code: itemCode(l.code), item: itemLabel(l.code, l.variant), category: (catalogItem(l.code) || {}).category || "", mode: itemMode(l.code), qty: l.qty, used: l.used });
+      totals[k] = totals[k] || { key: l.code, variant: l.variant, qty: 0, used: 0, cases: new Set() };
+      totals[k].qty += l.qty; totals[k].used += l.used; totals[k].cases.add(type + r.id); caseIds.add(type + r.id);
+    });
+  }));
+  detail.sort((a, b) => a.date.localeCompare(b.date));
+  const idx = k => { const i = st.supply.catalog.findIndex(x => x.key === k); return i < 0 ? 9999 : i; };
+  const sum = Object.values(totals).sort((a, b) => idx(a.key) - idx(b.key) || a.variant.localeCompare(b.variant));
+  const result = `<div class="mut small" style="margin-bottom:8px">手術日期在區間內 ${caseCount} 例，有登錄耗材 ${caseIds.size} 例</div>
+    ${sum.length ? sum.map(x => `<div class="oline"><span><b>${esc(itemLabel(x.key, x.variant))}</b> ${modeTag(itemMode(x.key))}<br><span class="mut tiny">${esc(itemCode(x.key))}・${x.cases.size} 例使用${caseIds.size ? "（" + Math.round(x.cases.size / caseIds.size * 100) + "%）" : ""}</span></span>
+      <span style="text-align:right"><b class="num" style="font-size:20px">${x.qty}</b> 件${x.qty !== x.used ? `<br><span class="small">實用 ${x.used}・<span class="warn">溢 ${x.qty - x.used}</span></span>` : ""}</span></div>`).join("") : `<div class="mut">此區間沒有耗材使用紀錄</div>`}`;
+  st.usage = { source, start, end, result, detail };
+  $("usageResult").innerHTML = result;
+};
+ACT.usageCSV = () => {
+  if (!st.usage || !st.usage.detail) return toast("請先查詢");
+  const { start, end, detail } = st.usage;
+  const h = ["來源", "使用日期", "病歷號", "姓名", "計價碼", "品項", "類別", "供應方式", "計價數量", "實用數量", "溢貨"];
+  downloadText(`supply_usage_${start}_${end}.csv`, [h, ...detail.map(d => [d.type, d.date, d.mrn, d.name, d.code, d.item, d.category, d.mode, d.qty, d.used, d.qty - d.used])].map(r => r.map(csvCell).join(",")).join("\n"));
+};
+ACT.oxyQuery = () => {
+  const start = $("oxyStart").value, end = $("oxyEnd").value;
+  if (!start || !end) return toast("請選擇起訖日期");
+  const usage = [];
+  st.recs.ecmo.forEach(r => (r.oxygenators || []).forEach(o => { if (o.date && o.date >= start && o.date <= end) (o.codes || []).forEach(code => usage.push({ date: o.date, code, mrn: r.mrn, name: r.name })); }));
+  usage.sort((a, b) => a.date.localeCompare(b.date) || String(a.code).localeCompare(b.code));
+  const counts = {}; usage.forEach(u => counts[u.code] = (counts[u.code] || 0) + 1);
+  const codes = [...new Set([...(st.options.oxygenatorCode || []), ...Object.keys(counts)])];
+  const result = `<div class="tile-grid" style="margin-bottom:10px">${codes.map(c => `<div class="stat"><div class="n num">${counts[c] || 0}</div><div class="l">${esc(c)}</div></div>`).join("")}</div>
+    ${usage.length ? usage.map(u => `<div class="oline"><span>${esc(isoToMinguo(u.date))}　${esc(u.name)}<span class="mut tiny">（${esc(u.mrn)}）</span></span><span class="tag">${esc(u.code)}</span></div>`).join("") : `<div class="mut">此區間沒有 Oxygenator 使用紀錄</div>`}`;
+  st.oxyQ = { start, end, result, usage, counts, codes };
+  $("oxyResult").innerHTML = result;
+};
+ACT.oxyCSV = () => {
+  if (!st.oxyQ || !st.oxyQ.usage) return toast("請先查詢");
+  const { start, end, usage, counts, codes } = st.oxyQ;
+  const rows = [["料號", "使用次數"], ...codes.map(c => [c, counts[c] || 0]), [], ["使用明細"], ["日期", "料號", "病歷號", "姓名"], ...usage.map(u => [u.date, u.code, u.mrn, u.name])];
+  downloadText(`ecmo_oxygenator_${start}_${end}.csv`, rows.map(r => r.map(csvCell).join(",")).join("\n"));
+};
+ACT.exportCSV = () => exportCSV(st.type, st.year[st.type]);
+ACT.exportAll = () => {
+  const years = [...new Set(["oh", "ecmo", "tavi"].flatMap(t => st.recs[t].map(recordYear)).concat([CUR_YEAR]))].sort().reverse();
+  const sh = openSheet({
+    title: "匯出 CSV",
+    body: `<div class="lbl">類別</div><div class="chips" id="exT">${["oh", "ecmo", "tavi"].map((t, i) => chip(TYPES[t].label, i === 0, `data-v="${t}"`)).join("")}</div>
+      <div class="lbl" style="margin-top:16px">年度</div><div class="chips" id="exY">${years.map((y, i) => chip(y, i === 0, `data-v="${esc(y)}"`)).join("")}</div>`,
+    foot: `<button class="btn pri" data-ok>${ICON.down} 下載 CSV</button>`
+  });
+  ["#exT", "#exY"].forEach(s => sh.q(s).onclick = e => { const c = e.target.closest(".chip"); if (!c) return; sh.qa(s + " .chip").forEach(x => x.setAttribute("aria-pressed", x === c)); });
+  sh.q("[data-ok]").onclick = () => exportCSV(sh.q('#exT [aria-pressed="true"]').dataset.v, sh.q('#exY [aria-pressed="true"]').dataset.v);
+};
+function usageText(arr) {
+  return (arr || []).map(u => `${itemLabel(u.code, u.variant)}${itemCode(u.code) ? "(" + itemCode(u.code) + ")" : ""}×${u.qty}${u.used !== undefined && u.used !== u.qty ? `(實用${u.used})` : ""}`).join(" ; ");
+}
+function exportCSV(t, year) {
+  const src = st.recs[t].filter(r => recordYear(r) === year).sort((a, b) => (a.surgeryDate || "").localeCompare(b.surgeryDate || ""));
+  let h, rows;
+  if (t === "oh") {
+    h = ["例數", "病歷號", "姓名", "性別", "生日", "年紀", "手術日期", "診斷", "術式", "手術醫師", "CPB time", "AXC time", "Low flow time", "區域聯防處置碼", "轉入醫院", "1808718", "心肺機耗材"];
+    rows = src.map((r, i) => [i + 1, r.mrn, r.name, r.sex, isoToMinguo(r.dob), localDateAge(r.dob), r.surgeryDate, r.diagnosis, r.procedure, r.surgeon, r.cpb, r.axc, r.lowFlow, deriveTransferCode(r), r.transferHospital, r.code1808718, usageText(r.supplyUsage)]);
+  } else if (t === "ecmo") {
+    h = ["例數", "病歷號", "姓名", "性別", "生日", "年紀", "手術日期", "診斷", "手術醫師", "開機時間", "關機時間", "ECMO duration(h)", "MODE", "放置地點", "移除時間", "移除狀態", "Oxygenator", "氣管內管使用", "插管時間", "拔管時間", "出院情形", "拔ECMO滿48小時仍存活", "外院帶ECMO轉入", "Comorbidities", "插管／耗材"];
+    rows = src.map((r, i) => [i + 1, r.mrn, r.name, r.sex, isoToMinguo(r.dob), localDateAge(r.dob), r.surgeryDate, r.diagnosis, r.surgeon, r.start, r.stop, r.duration, r.mode, r.location, r.removalDate, r.removalStatus,
+      (r.oxygenators || []).map(o => `${o.date}:${(o.codes || []).join("+")}`).join(" ; "), r.intubation, r.intubationDate, r.extubationDate, r.dischargeStatus, r.alive48, r.transferIn, r.comorbidities, usageText(r.supplyUsage)]);
+  } else {
+    h = ["例數", "病歷號", "姓名", "性別", "生日", "年紀", "手術日期", "手術醫師", "1808194"];
+    rows = src.map((r, i) => [i + 1, r.mrn, r.name, r.sex, isoToMinguo(r.dob), localDateAge(r.dob), r.surgeryDate, r.surgeon, r.code1808194]);
+  }
+  downloadText(`${t === "oh" ? "openheart" : t}_${year}.csv`, [h, ...rows].map(r => r.map(csvCell).join(",")).join("\n"));
+  toast(`已下載 ${TYPES[t].label} ${year} 年 ${rows.length} 例`);
+}
+ACT.backup = async () => {
+  const data = await call("exportBackup", [], "正在產生備份…");
+  if (data === FAIL) return;
+  downloadText(`心臟外科個案統計_備份_${today().replaceAll("-", "")}.json`, JSON.stringify(data), "application/json;charset=utf-8;");
+  toast("備份已下載，請存在安全的地方");
+};
+ACT.import = () => { const i = $("importFile"); i.value = ""; i.click(); };
+$("importFile").onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let data;
+    try { data = JSON.parse(String(rd.result || "").replace(/^\ufeff/, "")); } catch (err) { return alert("這個檔案不是正確的 JSON 檔。"); }
+    if (!data || data.format !== "cvs-backup-v1") return alert("檔案格式不對，請選擇舊系統匯出或本系統備份的 .json 檔。");
+    const n = k => Array.isArray(data[k]) ? data[k].length : 0;
+    if (!confirm(`即將匯入：\n\nOPEN HEART ${n("openHeart")} 例\nECMO ${n("ecmo")} 例\nTAVI ${n("tavi")} 例\n衛材品項 ${n("catalog")} 項、庫存 ${n("stock")} 列\n叫貨單 ${n("orders")} 張、異動紀錄 ${n("log")} 筆\n庫存扣帳起始日：${data.startDate || "（今天）"}\n\n相同的病例會被檔案裡的版本取代；選項、品項主檔、庫存會整份換成檔案內容。確定匯入？`)) return;
+    $("setupModal").hidden = true;
+    const r = await call("importBackup", [data, (d, t) => setBusy(`正在匯入… ${d}/${t}`)], "正在匯入…");
+    if (r === FAIL) return;
+    toast(`匯入完成：OPEN HEART ${r.openHeart}、ECMO ${r.ecmo}、TAVI ${r.tavi} 例`);
+    loadData();
+  };
+  rd.readAsText(file);
+};
+ACT.blank = async () => {
+  if (!confirm("確定從空白資料庫開始？\n\n如果還有舊系統的資料要搬過來，請改按「匯入舊系統資料」。")) return;
+  $("setupModal").hidden = true;
+  const r = await call("startBlank", [], "正在建立資料庫…");
+  if (r !== FAIL) { toast("資料庫已建立"); loadData(); }
+};
+ACT.closeSetup = () => { $("setupModal").hidden = true; };
+ACT.logout = () => { if (confirm("確定登出？")) logout(); };
+
+/* =========================================================
+   病例表單（一頁到底）
+   ========================================================= */
+function chooseNewType() {
+  const sh = openSheet({ title: "新增哪一種病例？", body: `<div style="display:grid;gap:10px">${["oh", "ecmo", "tavi"].map(t => `<button class="btn pri" style="min-height:64px;font-size:18px" data-t="${t}">＋ ${TYPES[t].label}</button>`).join("")}</div>` });
+  sh.qa("[data-t]").forEach(b => b.onclick = () => { const t = b.dataset.t; closeSheetNow(sh); setTimeout(() => openCaseForm(t), 260); });
+}
+
+function openCaseForm(t, rec) {
+  const isNew = !rec;
+  const F = rec ? JSON.parse(JSON.stringify(rec)) : { id: "", sex: "", dob: "", surgeryDate: today(), surgeon: "" };
+  if (t === "oh") {
+    ["cpb", "axc", "lowFlow"].forEach(k => {
+      if (!Array.isArray(F[k + "Runs"]) || !F[k + "Runs"].length) F[k + "Runs"] = F[k] !== undefined && F[k] !== "" && F[k] !== null && !isNew ? [{ start: "", stop: "", minutes: F[k] }] : [{ start: "", stop: "", minutes: "" }];
+    });
+    if (!F.transferCode) F.transferCode = deriveTransferCode(F);
+  }
+  if (t === "ecmo" && (!Array.isArray(F.oxygenators) || !F.oxygenators.length)) F.oxygenators = [{ date: F.surgeryDate || today(), codes: [] }];
+  const pk = { draft: {}, used: {}, q: "", onlyUsed: false };
+  if (t !== "tavi") {
+    if (rec) (rec.supplyUsage || []).forEach(u => {
+      if (!u || !u.code) return;
+      const k = sk(u.code, u.variant || ""), q = Number(u.qty) || 0;
+      if (q) pk.draft[k] = (pk.draft[k] || 0) + q;
+      if (u.used !== undefined && u.used !== null) pk.used[k] = (pk.used[k] || 0) + (Number(u.used) || 0);
+    });
+    else applyDefaults(t, pk);
+  }
+  const sh = openSheet({
+    title: (isNew ? "新增 " : "編輯 ") + TYPES[t].label + " 病例",
+    right: `<button class="btn pri sm" data-save>儲存</button>`,
+    foot: `${isNew ? "" : `<button class="btn danger" data-del>刪除</button>`}<button class="btn okb" data-save>儲存病例</button>`
+  });
+  sh.F = F; sh.pk = pk; sh.t = t;
+  const draw = () => { sh.setBody(caseFormHtml(t, F, pk)); if (t !== "tavi") { pickerFilter(sh); pickerSummary(sh); } };
+  sh.redraw = draw;
+  draw();
+  sh.addEventListener("input", e => { sh.dirty = true; onFormInput(sh, e.target); });
+  sh.addEventListener("change", e => { if (e.target.matches("[data-dob]")) { sh.dirty = true; onDob(sh); } });
+  sh.addEventListener("click", e => onFormClick(sh, e));
+  sh.qa("[data-save]").forEach(b => b.onclick = () => saveCase(sh));
+  const del = sh.q("[data-del]");
+  if (del) del.onclick = async () => {
+    if (!confirm(`確定刪除 ${F.name}（${F.mrn}）這筆 ${TYPES[t].label} 病例？${t !== "tavi" ? "\n\n用掉的耗材會加回庫存。" : ""}`)) return;
+    const r = await call(TYPES[t].del, [F.id], "正在刪除…");
+    if (r === FAIL) return;
+    st.recs[t] = st.recs[t].filter(x => x.id !== F.id);
+    if (r && r.supplyState) applySupply(r.supplyState, true);
+    closeSheetNow(sh); render(); toast("病例已刪除");
+  };
+  if (isNew) setTimeout(() => { const m = sh.q("[data-fk=mrn]"); if (m && window.innerWidth >= 900) m.focus(); }, 300);
+}
+
+function optHead(title, optKey, extra = "") {
+  return `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="lbl" style="margin:0">${esc(title)}${extra}</div>
+    <button type="button" class="btn ghost sm" data-opt="${optKey}" style="min-height:30px;padding:0 4px">${ICON.gear.replace("<svg", '<svg width="16" height="16"')} 編輯選項</button></div>`;
+}
+function chipGroup(F, field, optKey, multi) {
+  const opts = st.options[optKey] || [];
+  const cur = F[field];
+  const extra = multi ? [] : (cur && !opts.includes(cur) ? [cur] : []);
+  const extraM = multi ? (cur || []).filter(v => !opts.includes(v)) : [];
+  const list = [...opts, ...extra, ...extraM];
+  if (!list.length) return `<div class="mut small">尚無選項，請按「編輯選項」新增。</div>`;
+  return `<div class="chips">${list.map(v => chip(v, multi ? (cur || []).includes(v) : cur === v, `data-ck="${field}" data-v="${esc(v)}" ${multi ? "data-multi" : ""}`)).join("")}</div>`;
+}
+const fixedChips = (F, field, list) => `<div class="chips">${list.map(v => chip(v, F[field] === v, `data-ck="${field}" data-v="${esc(v)}"`)).join("")}</div>`;
+const fInput = (F, k, label, type = "text", extra = "") => `<label class="f"><span>${label}</span><input type="${type}" data-fk="${k}" value="${esc(F[k] || "")}" ${extra}></label>`;
+
+function dobSelects(F) {
+  const m = String(F.dob || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const y = m ? m[1] - 1911 : "", mo = m ? +m[2] : "", d = m ? +m[3] : "";
+  const cy = new Date().getFullYear() - 1911;
+  const days = y && mo ? new Date(+y + 1911, mo, 0).getDate() : 31;
+  const opt = (v, cur, l) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l ?? v}</option>`;
+  return `<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px">
+    <select data-dob="y" aria-label="生日 民國年">${opt("", y, "年")}${Array.from({ length: cy }, (_, i) => cy - i).map(v => opt(v, y)).join("")}</select>
+    <select data-dob="m" aria-label="生日 月">${opt("", mo, "月")}${Array.from({ length: 12 }, (_, i) => i + 1).map(v => opt(v, mo)).join("")}</select>
+    <select data-dob="d" aria-label="生日 日">${opt("", d, "日")}${Array.from({ length: days }, (_, i) => i + 1).map(v => opt(v, d)).join("")}</select></div>`;
+}
+function onDob(sh) {
+  const g = k => sh.q(`[data-dob=${k}]`).value;
+  const y = g("y"), m = g("m"); let d = g("d");
+  const days = y && m ? new Date(+y + 1911, m, 0).getDate() : 31;
+  if (d && +d > days) d = "";
+  sh.F.dob = y && m && d ? `${+y + 1911}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "";
+  const dSel = sh.q("[data-dob=d]");
+  dSel.innerHTML = `<option value="">日</option>` + Array.from({ length: days }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(d) ? "selected" : ""}>${i + 1}</option>`).join("");
+  sh.q("#ageOut").textContent = sh.F.dob ? localDateAge(sh.F.dob) + " 歲" : "—";
+}
+
+function basicHtml(F) {
+  return `<div class="card"><h3>基本資料</h3><div class="fields">
+    ${fInput(F, "mrn", "病歷號", "text", 'inputmode="numeric" autocomplete="off" required')}
+    ${fInput(F, "name", "姓名", "text", 'autocomplete="off" required')}
+    <div class="full"><div class="lbl">性別</div>${fixedChips(F, "sex", ["男", "女", "其他"])}</div>
+    <div class="full"><div class="lbl">生日（民國年／月／日）　<span class="mut" id="ageOut" style="font-weight:600">${F.dob ? esc(localDateAge(F.dob)) + " 歲" : "—"}</span></div>${dobSelects(F)}</div>
+    ${fInput(F, "surgeryDate", "手術日期", "date", "required")}
+  </div></div>
+  <div class="card">${optHead("手術醫師", "surgeons")}${chipGroup(F, "surgeon", "surgeons", false)}</div>`;
+}
+function runsHtml(F, k, label) {
+  const runs = F[k + "Runs"];
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${label}</h3><span class="b num" id="tot-${k}">${sumRuns(runs)} 分</span></div>
+    ${runs.map((r, i) => `<div class="run"><label class="f"><span>開始</span><input type="time" data-run="${k}" data-i="${i}" data-rf="start" value="${esc(r.start)}"></label>
+      <label class="f"><span>結束</span><input type="time" data-run="${k}" data-i="${i}" data-rf="stop" value="${esc(r.stop)}"></label>
+      <label class="f"><span>分鐘</span><input type="number" inputmode="numeric" min="0" data-run="${k}" data-i="${i}" data-rf="minutes" value="${esc(r.minutes ?? "")}"></label>
+      <button type="button" class="icon-btn" data-delrun="${k}" data-i="${i}" aria-label="刪除這一段" style="margin-bottom:2px">${ICON.close}</button></div>`).join("")}
+    <button type="button" class="btn sm" data-addrun="${k}">＋ 再加一段</button>
+    <div class="mut tiny" style="margin-top:6px">填開始與結束會自動算分鐘；也可以直接填分鐘。</div></div>`;
+}
+function oxyHtml(F) {
+  const codes = st.options.oxygenatorCode || [];
+  return `<div class="card">${optHead("Oxygenator 使用（可多筆）", "oxygenatorCode")}
+    ${F.oxygenators.map((o, i) => `<div class="oxy"><div class="row" style="margin-bottom:8px"><label class="f grow"><span>使用時間</span><input type="date" data-oxy="${i}" value="${esc(o.date)}"></label>
+      <button type="button" class="icon-btn" data-deloxy="${i}" aria-label="刪除這筆" style="align-self:flex-end">${ICON.close}</button></div>
+      <div class="lbl">料號（可複選）</div><div class="chips">${[...new Set([...codes, ...(o.codes || [])])].map(c => chip(c, (o.codes || []).includes(c), `data-oxyc="${i}" data-v="${esc(c)}"`)).join("")}</div></div>`).join("")}
+    <button type="button" class="btn sm" data-addoxy>＋ 新增一筆 Oxygenator</button>
+    <div class="mut tiny" style="margin-top:6px">每勾一個料號算用掉 1 個，存檔後自動扣庫存。</div></div>`;
+}
+function caseFormHtml(t, F, pk) {
+  if (t === "oh") {
+    const tc = F.transferCode || "";
+    return basicHtml(F) +
+      runsHtml(F, "cpb", "CPB time") + runsHtml(F, "axc", "AXC time") + runsHtml(F, "lowFlow", "Low flow time") +
+      `<div class="card">${optHead("診斷（可複選）", "ohDiagnosis")}${chipGroup(F, "diagnosis", "ohDiagnosis", true)}</div>
+       <div class="card">${optHead("術式（可複選）", "ohProcedure")}${chipGroup(F, "procedure", "ohProcedure", true)}</div>
+       <div class="card">${optHead("區域聯防處置碼", "ohTransferCode")}${chipGroup(F, "transferCode", "ohTransferCode", false)}
+         <div id="hospWrap" style="margin-top:10px" ${tc.indexOf("P8206") > -1 ? "" : "hidden"}>${fInput(F, "transferHospital", "轉入醫院")}</div></div>
+       <div class="card">${optHead("1808718（可複選）", "oh1808718")}${chipGroup(F, "code1808718", "oh1808718", true)}</div>
+       ${pickerHtml("oh", F, pk, "心肺機耗材")}`;
+  }
+  if (t === "ecmo") {
+    return basicHtml(F) +
+      `<div class="card"><h3>ECMO 時間</h3><div class="fields">
+        ${fInput(F, "start", "開機時間", "datetime-local")}${fInput(F, "stop", "關機時間", "datetime-local")}
+        <label class="f"><span>ECMO duration</span><input id="durOut" readonly value="${esc(F.duration ? F.duration + " 小時" : "自動計算")}" style="background:var(--soft)"></label>
+        ${fInput(F, "removalDate", "移除日期", "date")}
+        <div class="full"><div class="lbl">移除狀態</div>${fixedChips(F, "removalStatus", ["Decannulation", "Mortality"])}</div></div></div>
+      <div class="card">${optHead("診斷（可複選）", "ecmoDiagnosis")}${chipGroup(F, "diagnosis", "ecmoDiagnosis", true)}</div>
+      <div class="card">${optHead("MODE", "ecmoMode")}${chipGroup(F, "mode", "ecmoMode", false)}</div>
+      <div class="card">${optHead("放置地點", "ecmoLocation")}${chipGroup(F, "location", "ecmoLocation", false)}</div>
+      ${oxyHtml(F)}
+      ${pickerHtml("ecmo", F, pk, "插管／耗材")}
+      <div class="card"><h3>Condition</h3>
+        <div class="lbl">氣管內管使用</div>${fixedChips(F, "intubation", ["是", "否"])}
+        <div class="fields" style="margin-top:12px">${fInput(F, "intubationDate", "插管日期", "date")}${fInput(F, "extubationDate", "拔管日期", "date")}</div>
+        <div style="margin-top:14px">${optHead("出院情形", "dischargeStatus")}${chipGroup(F, "dischargeStatus", "dischargeStatus", false)}</div>
+        <div class="lbl" style="margin-top:14px">拔掉 ECMO 滿 48 小時仍存活</div>${fixedChips(F, "alive48", ["是", "否"])}
+        <div class="lbl" style="margin-top:14px">自外院帶 ECMO 轉入</div>${fixedChips(F, "transferIn", ["是", "否"])}</div>
+      <div class="card">${optHead("Comorbidities（可複選）", "comorbidities")}${chipGroup(F, "comorbidities", "comorbidities", true)}</div>`;
+  }
+  return basicHtml(F) + `<div class="card">${optHead("1808194", "taviCode1808194")}${chipGroup(F, "code1808194", "taviCode1808194", false)}
+    <div class="mut tiny" style="margin-top:8px">選「是」會自動加入 1808194 多計價結餘。</div></div>`;
+}
+
+function onFormInput(sh, el) {
+  const F = sh.F;
+  if (el.dataset.fk) {
+    F[el.dataset.fk] = el.value;
+    if (sh.t === "ecmo" && (el.dataset.fk === "start" || el.dataset.fk === "stop")) {
+      const h = F.start && F.stop ? (new Date(F.stop) - new Date(F.start)) / 3600000 : NaN;
+      F.duration = h >= 0 ? String(Math.round(h)) : "";
+      sh.q("#durOut").value = F.duration ? F.duration + " 小時" : "自動計算";
+    }
+    if (sh.t === "ecmo" && el.dataset.fk === "surgeryDate") {
+      F.oxygenators.forEach((o, i) => { if (!o.date && !o.codes.length) { o.date = el.value; const x = sh.q(`[data-oxy="${i}"]`); if (x) x.value = el.value; } });
+    }
+    return;
+  }
+  if (el.dataset.run) {
+    const k = el.dataset.run, r = F[k + "Runs"][+el.dataset.i];
+    r[el.dataset.rf] = el.dataset.rf === "minutes" ? el.value : el.value;
+    if (el.dataset.rf !== "minutes") {
+      const m = runMinutes(r.start, r.stop);
+      if (m !== null) { r.minutes = m; sh.q(`[data-run="${k}"][data-i="${el.dataset.i}"][data-rf="minutes"]`).value = m; }
+    }
+    sh.q("#tot-" + k).textContent = sumRuns(F[k + "Runs"]) + " 分";
+    return;
+  }
+  if (el.dataset.oxy !== undefined) { F.oxygenators[+el.dataset.oxy].date = el.value; return; }
+  if (el.dataset.pk) pickerInput(sh, el);
+  if (el.dataset.pq !== undefined) { sh.pk.q = el.value; pickerFilter(sh); }
+}
+function onFormClick(sh, e) {
+  const F = sh.F, b = e.target.closest("button,[data-ck]"); if (!b) return;
+  if (b.dataset.ck) {
+    const f = b.dataset.ck, v = b.dataset.v;
+    if (b.hasAttribute("data-multi")) {
+      const arr = Array.isArray(F[f]) ? F[f] : (F[f] = []);
+      const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v);
+      b.setAttribute("aria-pressed", i < 0);
+    } else {
+      F[f] = F[f] === v ? "" : v;
+      b.parentElement.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.v === F[f]));
+    }
+    if (f === "transferCode") {
+      const show = (F.transferCode || "").indexOf("P8206") > -1;
+      sh.q("#hospWrap").hidden = !show; if (!show) { F.transferHospital = ""; sh.q("[data-fk=transferHospital]").value = ""; }
+    }
+    sh.dirty = true; return;
+  }
+  if (b.dataset.opt) return openOptionManager(b.dataset.opt, () => sh.redraw());
+  if (b.dataset.addrun) { F[b.dataset.addrun + "Runs"].push({ start: "", stop: "", minutes: "" }); sh.dirty = true; return sh.redraw(); }
+  if (b.dataset.delrun) { F[b.dataset.delrun + "Runs"].splice(+b.dataset.i, 1); if (!F[b.dataset.delrun + "Runs"].length) F[b.dataset.delrun + "Runs"].push({ start: "", stop: "", minutes: "" }); sh.dirty = true; return sh.redraw(); }
+  if (b.hasAttribute("data-addoxy")) { F.oxygenators.push({ date: today(), codes: [] }); sh.dirty = true; return sh.redraw(); }
+  if (b.dataset.deloxy !== undefined) { F.oxygenators.splice(+b.dataset.deloxy, 1); sh.dirty = true; return sh.redraw(); }
+  if (b.dataset.oxyc !== undefined) {
+    const o = F.oxygenators[+b.dataset.oxyc], v = b.dataset.v, i = o.codes.indexOf(v);
+    if (i >= 0) o.codes.splice(i, 1); else o.codes.push(v);
+    b.setAttribute("aria-pressed", i < 0); sh.dirty = true;
+    const g = sh.q("#oxyAuto"); if (g) g.outerHTML = oxyAutoHtml(F); pickerSummary(sh); return;
+  }
+  if (b.dataset.pact) return pickerAction(sh, b.dataset.pact);
+}
+
+async function saveCase(sh) {
+  const t = sh.t, F = sh.F;
+  if (!String(F.mrn || "").trim()) return toast("請填病歷號"), focusField(sh, "mrn");
+  if (!String(F.name || "").trim()) return toast("請填姓名"), focusField(sh, "name");
+  if (!F.surgeryDate) return toast("請填手術日期"), focusField(sh, "surgeryDate");
+  const r = { ...F, id: F.id || (Date.now().toString(36) + Math.random().toString(36).slice(2)), mrn: F.mrn.trim(), name: F.name.trim(), age: localDateAge(F.dob), updatedAt: new Date().toISOString() };
+  if (t === "oh") {
+    ["cpb", "axc", "lowFlow"].forEach(k => { r[k + "Runs"] = F[k + "Runs"].filter(x => x.start || x.stop || x.minutes).map(x => ({ start: x.start || "", stop: x.stop || "", minutes: Number(x.minutes) || 0 })); r[k] = sumRuns(r[k + "Runs"]); });
+    r.diagnosis = r.diagnosis || []; r.procedure = r.procedure || []; r.code1808718 = r.code1808718 || [];
+  }
+  if (t === "ecmo") { r.oxygenators = F.oxygenators.filter(o => o.date || o.codes.length); r.diagnosis = r.diagnosis || []; r.comorbidities = r.comorbidities || []; }
+  if (t !== "tavi") r.supplyUsage = pickerCollect(sh);
+  const res = await call(TYPES[t].save, [r], `正在儲存 ${TYPES[t].label} 病例…`);
+  if (res === FAIL) return;
+  const saved = t === "tavi" ? res : res.record;
+  const list = st.recs[t], i = list.findIndex(x => x.id === saved.id);
+  if (i >= 0) list[i] = saved; else list.push(saved);
+  if (t !== "tavi" && res.supplyState) applySupply(res.supplyState, true);
+  st.year[t] = recordYear(saved);
+  closeSheetNow(sh); render(); toast(`${TYPES[t].label} 病例已儲存`);
+}
+function focusField(sh, k) { const el = sh.q(`[data-fk=${k}]`); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }
+
+/* ---------- 耗材點選 ---------- */
+function linkedTargets() { const s = new Set(); st.supply.catalog.filter(x => x.active).forEach(x => (x.linked || []).forEach(c => s.add(c))); return s; }
+function pickerItems(t, pk) {
+  const scope = TYPES[t].scope, hidden = linkedTargets();
+  const oxy = new Set(t === "ecmo" ? (st.options.oxygenatorCode || []) : []);
+  const items = st.supply.catalog.filter(x => x.active && (x.scope === scope || x.scope === "共用") && !hidden.has(x.key) && !oxy.has(x.key)).map(x => ({ ...x, inactive: false }));
+  [...Object.keys(pk.draft), ...Object.keys(pk.used)].forEach(s => {
+    const { key } = parseSk(s);
+    if (items.some(x => x.key === key) || hidden.has(key) || oxy.has(key)) return;
+    const c = catalogItem(key);
+    items.push(c ? { ...c, inactive: true } : { key, code: key, name: key, category: "其他", variants: [], linked: [], mode: "", inactive: true, missing: true });
+  });
+  return items;
+}
+function applyDefaults(t, pk) {
+  const d = pickerItems(t, pk).filter(x => !x.inactive && x.isDefault && !(x.variants || []).length);
+  d.forEach(x => { const k = sk(x.key, ""); if (!(pk.draft[k] > 0)) pk.draft[k] = 1; syncLinked(pk, x); });
+  return d.length;
+}
+function syncLinked(pk, item) {
+  if (!(item.linked || []).length) return;
+  const total = Object.keys(pk.draft).filter(s => parseSk(s).key === item.key).reduce((a, s) => a + (Number(pk.draft[s]) || 0), 0);
+  item.linked.forEach(c => { const k = sk(c, ""); if (total > 0) pk.draft[k] = total; else delete pk.draft[k]; });
+}
+const itemUsed = (pk, item) => Object.keys(pk.draft).some(s => parseSk(s).key === item.key && pk.draft[s] > 0) || Object.keys(pk.used).some(s => parseSk(s).key === item.key && pk.used[s] > 0);
+function oxyAutoHtml(F) {
+  const counts = {}; (F.oxygenators || []).forEach(o => (o.codes || []).forEach(c => counts[c] = (counts[c] || 0) + 1));
+  const codes = [...new Set([...(st.options.oxygenatorCode || []), ...Object.keys(counts)])];
+  return `<div id="oxyAuto"><div class="cat-title">Oxygenator（依上方「Oxygenator 使用」自動計算）</div>
+    ${codes.map(c => `<div class="sup ${counts[c] ? "used" : ""}"><div class="nm">${esc((catalogItem(c) || {}).name || "Oxygenator")}<div class="cd">${esc(c)}</div></div><span class="auto num">× ${counts[c] || 0}</span></div>`).join("")}</div>`;
+}
+function supCard(pk, item) {
+  const variants = (item.variants || []).length ? [...item.variants] : [""];
+  [...Object.keys(pk.draft), ...Object.keys(pk.used)].forEach(s => { const v = parseSk(s); if (v.key === item.key && !variants.includes(v.variant)) variants.push(v.variant); });
+  const codeLine = [item.code, ...(item.linked || [])].filter(Boolean).join(" + ");
+  let surplus = "";
+  if (item.surplusOnly) {
+    const cur = st.supply.stock.filter(e => e.key === item.key).reduce((a, e) => a + (Number(e.stock) || 0), 0);
+    surplus = `<div class="cd warn">不叫貨｜目前多 <b>${cur}</b> 包</div>`;
+  }
+  const lines = variants.map(v => {
+    const k = sk(item.key, v), q = Number(pk.draft[k]) || 0;
+    const vl = v ? `<span class="vl">${esc(v)}</span>` : "";
+    if (!item.splitUse) return `<div class="ln">${vl}${stepper(q, `data-pk="${esc(k)}" data-pt="q" data-item="${esc(item.key)}" aria-label="${esc(item.name + " " + v)} 數量"`)}</div>`;
+    const u = pk.used[k] !== undefined ? pk.used[k] : q;
+    return `<div class="ln">${vl}<span class="vl" style="min-width:auto">計價</span>${stepper(q, `data-pk="${esc(k)}" data-pt="q" data-item="${esc(item.key)}" aria-label="${esc(item.name)} 計價"`)}</div>
+      <div class="ln"><span class="vl" style="min-width:auto">實用</span>${stepper(u, `data-pk="${esc(k)}" data-pt="u" data-item="${esc(item.key)}" aria-label="${esc(item.name)} 實用"`)}</div>`;
+  }).join("");
+  const search = (item.code + " " + item.name + " " + (item.variants || []).join(" ") + " " + (item.linked || []).join(" ")).toLowerCase();
+  return `<div class="sup ${itemUsed(pk, item) ? "used" : ""} ${item.inactive ? "inactive" : ""}" data-sup="${esc(item.key)}" data-search="${esc(search)}">
+    <div class="nm">${esc(item.name)} ${modeTag(item.mode)}<div class="cd">${esc(codeLine)}${item.inactive ? (item.missing ? "（主檔已無此品項）" : "（已停用）") : ""}</div>${surplus}</div>
+    <div class="lines">${lines}</div></div>`;
+}
+function pickerHtml(t, F, pk, title) {
+  const items = pickerItems(t, pk);
+  const cats = [...new Set(items.map(x => x.category || "其他"))].sort((a, b) => catOrder(a) - catOrder(b));
+  return `<div class="card" id="picker"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">${title}</h3><span class="small mut" id="pkSum"></span></div>
+    ${searchBox(pk.q, `data-pq`, "搜尋計價碼或品名")}
+    <div class="chips" style="margin:10px 0 4px">${chip("只看已選", pk.onlyUsed, `data-pact="only"`, true)}
+      <button type="button" class="chip sm" data-pact="defaults">帶入預設</button><button type="button" class="chip sm" data-pact="clear">全部歸零</button>
+      <button type="button" class="chip sm" data-pact="catalog">管理品項</button></div>
+    ${t === "ecmo" ? oxyAutoHtml(F) : ""}
+    ${items.length ? cats.map(c => `<div data-cat><div class="cat-title">${esc(c)}</div>${items.filter(x => (x.category || "其他") === c).map(x => supCard(pk, x)).join("")}</div>`).join("") : `<div class="mut">目前沒有適用的品項，請按「管理品項」新增。</div>`}
+    <div class="mut tiny" style="margin-top:8px">儲存病例後會自動扣庫存，並加入衛材管理的「待申請」。</div></div>`;
+}
+function pickerFilter(sh) {
+  const q = sh.pk.q.trim().toLowerCase(), only = sh.pk.onlyUsed;
+  sh.qa("#picker [data-cat]").forEach(g => {
+    let any = false;
+    g.querySelectorAll("[data-sup]").forEach(el => { const show = (!q || el.dataset.search.includes(q)) && (!only || el.classList.contains("used")); el.hidden = !show; if (show) any = true; });
+    g.hidden = !any;
+  });
+}
+function pickerSummary(sh) {
+  const el = sh.q("#pkSum"); if (!el) return;
+  const linked = linkedTargets();
+  const vals = Object.entries(sh.pk.draft).filter(([k, v]) => v > 0 && !linked.has(parseSk(k).key)).map(([, v]) => +v);
+  let oxy = 0; if (sh.t === "ecmo") sh.F.oxygenators.forEach(o => oxy += (o.codes || []).length);
+  el.textContent = `已選 ${vals.length + (oxy ? 1 : 0)} 項・共 ${vals.reduce((a, b) => a + b, 0) + oxy} 件`;
+}
+function pickerInput(sh, el) {
+  const pk = sh.pk, k = el.dataset.pk, v = Math.max(0, Math.floor(Number(el.value) || 0));
+  const item = pickerItems(sh.t, pk).find(x => x.key === el.dataset.item) || { key: el.dataset.item, linked: [] };
+  if (el.dataset.pt === "q") {
+    if (v > 0) pk.draft[k] = v; else delete pk.draft[k];
+    if (item.splitUse) {
+      if (pk.used[k] === undefined) { const u = sh.q(`[data-pk="${CSS.escape(k)}"][data-pt="u"]`); if (u) { u.value = v; u.closest(".stepper").classList.toggle("on", !!v); } }
+      else if (pk.used[k] === v) delete pk.used[k];
+    }
+  } else {
+    const billed = Number(pk.draft[k]) || 0;
+    if (v === billed) delete pk.used[k]; else pk.used[k] = v;
+  }
+  syncLinked(pk, item);
+  const card = el.closest("[data-sup]"); if (card) card.classList.toggle("used", itemUsed(pk, item));
+  pickerSummary(sh);
+}
+function pickerAction(sh, a) {
+  const pk = sh.pk;
+  if (a === "only") { pk.onlyUsed = !pk.onlyUsed; sh.q('[data-pact="only"]').setAttribute("aria-pressed", pk.onlyUsed); return pickerFilter(sh); }
+  if (a === "defaults") { const n = applyDefaults(sh.t, pk); sh.dirty = true; sh.redraw(); return toast(n ? `已帶入 ${n} 項預設耗材` : "主檔中沒有勾選「預設帶入」的品項"); }
+  if (a === "clear") { if (Object.keys(pk.draft).length && !confirm("確定把這個病例的耗材全部歸零？")) return; pk.draft = {}; pk.used = {}; sh.dirty = true; return sh.redraw(); }
+  if (a === "catalog") return openCatalog(TYPES[sh.t].scope, () => sh.redraw());
+}
+function pickerCollect(sh) {
+  const pk = sh.pk;
+  return [...new Set([...Object.keys(pk.draft), ...Object.keys(pk.used)])].map(s => {
+    const { key, variant } = parseSk(s), c = catalogItem(key), qty = Number(pk.draft[s]) || 0;
+    const out = { code: key, variant, name: c ? c.name : "", qty };
+    if (pk.used[s] !== undefined && pk.used[s] !== qty) out.used = Number(pk.used[s]) || 0;
+    return out;
+  }).filter(x => x.qty > 0 || x.used > 0);
+}
+
+/* ---------- 選項管理 ---------- */
+ACT.optionList = () => {
+  const sh = openSheet({ title: "管理選項" });
+  const draw = () => sh.setBody(`<p class="mut small" style="margin-top:0">病例表單上可點選的項目。也可以在表單裡按「編輯選項」直接修改。</p><div class="card menu">${Object.keys(OPTION_LABELS).map(k => `<button data-k="${k}"><span class="grow">${esc(OPTION_LABELS[k])}<br><span class="mut tiny">${(st.options[k] || []).length} 個選項</span></span>${ICON.chev}</button>`).join("")}</div>`);
+  draw();
+  sh.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) openOptionManager(b.dataset.k, draw); });
+};
+function openOptionManager(key, after) {
+  let draft = [...(st.options[key] || [])];
+  const sh = openSheet({ title: OPTION_LABELS[key] || key, foot: `<button class="btn okb" data-ok>儲存選項</button>` });
+  const draw = () => sh.setBody(`<p class="mut small" style="margin-top:0">可直接改文字、用 ↑↓ 調整順序。刪掉的選項不會影響已經登錄的病例。</p>
+    ${draft.map((v, i) => `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><input value="${esc(v)}" data-i="${i}">
+      <button type="button" class="icon-btn" data-up="${i}" aria-label="往上" ${i ? "" : "disabled"}>↑</button>
+      <button type="button" class="icon-btn" data-rm="${i}" aria-label="刪除" style="color:var(--bad)">${ICON.close}</button></div>`).join("")}
+    <div class="row" style="margin-top:14px;flex-wrap:nowrap"><input id="newOpt" placeholder="輸入新選項"><button type="button" class="btn pri" data-add>新增</button></div>`);
+  draw();
+  sh.addEventListener("input", e => { if (e.target.dataset.i !== undefined) { draft[+e.target.dataset.i] = e.target.value; sh.dirty = true; } });
+  sh.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.rm !== undefined) { draft.splice(+b.dataset.rm, 1); sh.dirty = true; draw(); }
+    if (b.dataset.up !== undefined) { const i = +b.dataset.up; [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; sh.dirty = true; draw(); }
+    if (b.hasAttribute("data-add")) { const v = sh.q("#newOpt").value.trim(); if (v) { draft.push(v); sh.dirty = true; draw(); sh.q("#newOpt").focus(); } }
+  });
+  sh.addEventListener("keydown", e => { if (e.target.id === "newOpt" && e.key === "Enter") { e.preventDefault(); sh.q("[data-add]").click(); } });
+  sh.q("[data-ok]").onclick = async () => {
+    const next = JSON.parse(JSON.stringify(st.options));
+    next[key] = [...new Set(draft.map(x => x.trim()).filter(Boolean))];
+    const r = await call("saveOptions", [next], "正在儲存選項…");
+    if (r === FAIL) return;
+    st.options = r; closeSheetNow(sh); toast("選項已更新");
+    if (after) setTimeout(after, 50);
+    render();
+  };
+}
+
+/* ---------- 耗材品項主檔 ---------- */
+ACT.catalog = () => openCatalog(null);
+function openCatalog(scope, after) {
+  let q = "", sc = scope || "";
+  const sh = openSheet({ title: "耗材品項主檔", foot: `<button class="btn pri" data-new>＋ 新增品項</button>` });
+  const draw = () => {
+    const list = st.supply.catalog.filter(x => (!sc || x.scope === sc || x.scope === "共用") && (!q || (x.code + " " + x.name + " " + x.category).toLowerCase().includes(q.toLowerCase())));
+    let last = null;
+    sh.setBody(`${searchBox(q, 'data-cq id="catQ"', "搜尋品名、計價碼")}
+      <div class="chips" style="margin:10px 0">${[["", "全部"], ["OPEN HEART", "OPEN HEART"], ["ECMO", "ECMO"], ["TAVI", "TAVI"]].map(([v, l]) => chip(l, sc === v, `data-sc="${v}"`, true)).join("")}</div>
+      <p class="mut small">不再使用的品項請在編輯頁取消「啟用」，不要刪除，舊病例才看得到。</p>
+      ${list.map(x => { const h = x.category !== last ? `<div class="cat-title">${esc(x.category)}</div>` : ""; last = x.category;
+        return `${h}<button class="item" data-edit="${esc(x.key)}" style="margin-bottom:6px;${x.active ? "" : "opacity:.6"}"><span class="main"><span class="t" style="font-size:15px">${esc(x.name)}</span> ${modeTag(x.mode)}${x.active ? "" : '<span class="tag">停用</span>'}
+          <div class="s">${esc(x.code || "（無計價碼）")}・${esc(x.scope)}${x.variants.length ? "・規格 " + esc(x.variants.join("、")) : ""}${x.isDefault ? "・預設帶入" : ""}${x.surplusOnly ? "・只記溢貨" : x.splitUse ? "・計價≠實用" : ""}</div></span><span class="chev">${ICON.chev}</span></button>`; }).join("") || `<div class="empty">沒有符合的品項</div>`}`);
+  };
+  draw();
+  sh.addEventListener("input", e => { if (e.target.hasAttribute("data-cq")) { q = e.target.value; draw(); const i = sh.q("#catQ"); i.focus(); i.setSelectionRange(q.length, q.length); } });
+  sh.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.sc !== undefined) { sc = b.dataset.sc; draw(); }
+    if (b.dataset.edit) openCatalogItem(st.supply.catalog.find(x => x.key === b.dataset.edit), draw);
+    if (b.hasAttribute("data-new")) openCatalogItem(null, draw, sc || scope);
+  });
+  sh.onClosed = () => { if (after) after(); };
+}
+function openCatalogItem(item, after, scope) {
+  const isNew = !item;
+  const D = item ? JSON.parse(JSON.stringify(item)) : { code: "", name: "", category: scope === "ECMO" ? "ECMO 動脈插管" : "其他", scope: scope || "OPEN HEART", variants: [], linked: [], mode: "", unit: "", isDefault: false, active: true, note: "", splitUse: false, surplusOnly: false };
+  const pm = D.surplusOnly ? "surplus" : D.splitUse ? "split" : "";
+  const sh = openSheet({
+    title: isNew ? "新增品項" : "編輯品項",
+    body: `<div class="card"><div class="fields">
+      <label class="f"><span>計價碼</span><input data-d="code" value="${esc(D.code)}" inputmode="numeric" ${isNew ? "" : "readonly style=\"background:var(--soft)\""}></label>
+      <label class="f"><span>品名</span><input data-d="name" value="${esc(D.name)}"></label>
+      <label class="f full"><span>類別</span><select data-d="category">${[...new Set([...CATALOG_CATEGORIES, D.category])].map(c => `<option ${c === D.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <div class="full"><div class="lbl">出現在哪一頁</div><div class="chips" data-g="scope">${["OPEN HEART", "ECMO", "TAVI", "共用"].map(v => chip(v, D.scope === v, `data-v="${v}"`)).join("")}</div></div>
+      <label class="f full"><span>規格選項（用頓號分隔，例如 22Fr、24Fr）</span><input data-d="variants" value="${esc(D.variants.join("、"))}"></label>
+      <label class="f full"><span>連動計價碼（登錄時一起記，例如英弗梅）</span><input data-d="linked" value="${esc(D.linked.join("、"))}"></label>
+      <div class="full"><div class="lbl">供應方式</div><div class="chips" data-g="mode">${[["", "未標示"], ["寄", "寄"], ["購", "購"]].map(([v, l]) => chip(l, D.mode === v, `data-v="${v}"`)).join("")}</div></div>
+      <label class="f"><span>單位</span><input data-d="unit" value="${esc(D.unit)}"></label>
+      <div class="full"><div class="lbl">計價方式</div><div class="chips" data-g="pm">${[["", "一般"], ["split", "計價≠實用"], ["surplus", "只記溢貨（不叫貨）"]].map(([v, l]) => chip(l, pm === v, `data-v="${v}"`)).join("")}</div>
+        <div class="mut tiny" style="margin-top:6px">一般＝用多少叫多少；計價≠實用＝病例上分開填，照計價叫貨；只記溢貨＝例如 HTK，只累計多出來的包數。</div></div>
+      <label class="row full"><input type="checkbox" data-c="isDefault" ${D.isDefault ? "checked" : ""}> 新增病例時預設帶入 1（有規格的品項不會帶入）</label>
+      <label class="row full"><input type="checkbox" data-c="active" ${D.active ? "checked" : ""}> 啟用（取消後病例表單不再出現）</label>
+      <label class="f full"><span>備註</span><input data-d="note" value="${esc(D.note)}"></label>
+    </div></div>`,
+    foot: `${isNew ? "" : `<button class="btn danger" data-del>刪除</button>`}<button class="btn okb" data-ok>儲存</button>`
+  });
+  let pmv = pm;
+  sh.addEventListener("input", () => sh.dirty = true);
+  sh.addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    const g = c.parentElement.dataset.g;
+    c.parentElement.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+    if (g === "scope") D.scope = c.dataset.v; if (g === "mode") D.mode = c.dataset.v; if (g === "pm") pmv = c.dataset.v;
+    sh.dirty = true;
+  });
+  const save = async list => {
+    const r = await call("saveSupplyCatalog", [list], "正在儲存品項…");
+    if (r === FAIL) return false;
+    applySupply(r); closeSheetNow(sh); if (after) setTimeout(after, 50); return true;
+  };
+  sh.q("[data-ok]").onclick = async () => {
+    sh.qa("[data-d]").forEach(i => D[i.dataset.d] = i.value);
+    sh.qa("[data-c]").forEach(i => D[i.dataset.c] = i.checked);
+    D.code = D.code.trim(); D.name = D.name.trim();
+    if (!D.name) return toast("請填品名");
+    D.variants = String(D.variants).split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
+    D.linked = String(D.linked).split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
+    D.splitUse = pmv !== ""; D.surplusOnly = pmv === "surplus";
+    const key = D.code || D.name;
+    const list = JSON.parse(JSON.stringify(st.supply.catalog));
+    if (isNew) { if (list.some(x => x.key === key)) return toast((D.code ? "計價碼 " : "品名 ") + key + " 已經存在"); list.push(D); }
+    else { const i = list.findIndex(x => x.key === item.key); D.code = item.code; list[i] = D; }
+    if (await save(list)) toast("品項已儲存");
+  };
+  const del = sh.q("[data-del]");
+  if (del) del.onclick = async () => {
+    const used = [...st.recs.oh, ...st.recs.ecmo].some(r => (r.supplyUsage || []).some(u => u.code === item.key));
+    const onHand = st.supply.stock.filter(e => e.key === item.key).reduce((a, e) => a + (Number(e.stock) || 0), 0);
+    if (used && !confirm(`「${item.name}」已有病例用過，建議改成取消「啟用」。仍要刪除嗎？`)) return;
+    if (!used && !confirm(`確定刪除「${item.name}」？${onHand ? `\n現有庫存 ${onHand} 也會一併移除。` : ""}`)) return;
+    if (await save(st.supply.catalog.filter(x => x.key !== item.key))) toast("品項已刪除");
+  };
+}
+
+/* ---------- TAVI 1808194 多計價結餘 ---------- */
+function taviCreditSummary() {
+  const start = st.supply.startDate || "";
+  const cases = st.recs.tavi.filter(r => r.code1808194 === "是" && (!start || (r.surgeryDate || "") >= start)).length;
+  const add = st.taviCredit.filter(x => x.type === "增加").reduce((a, x) => a + x.qty, 0);
+  const used = st.taviCredit.filter(x => x.type === "動用").reduce((a, x) => a + x.qty, 0);
+  return { start, cases, add, used, left: add + cases - used };
+}
+ACT.taviCredit = () => {
+  let type = "動用";
+  const sh = openSheet({ title: "1808194 多計價結餘" });
+  const draw = () => {
+    const s = taviCreditSummary();
+    sh.setBody(`<div class="stats" style="grid-template-columns:repeat(2,1fr)">
+      <div class="stat"><div class="n num ${s.left < 0 ? "bad" : ""}">${s.left}</div><div class="l">剩餘</div></div>
+      <div class="stat"><div class="n num">${s.cases}</div><div class="l">TAVI「是」例數${s.start ? `（${esc(s.start)} 起）` : ""}</div></div>
+      <div class="stat"><div class="n num">${s.add}</div><div class="l">期初／手動增加</div></div>
+      <div class="stat"><div class="n num">${s.used}</div><div class="l">已動用</div></div></div>
+      <div class="card"><h3>登錄一筆</h3>
+        <div class="chips" style="margin-bottom:12px" id="tcType">${chip("動用（扣除）", type === "動用", 'data-v="動用"')}${chip("增加（期初／調整）", type === "增加", 'data-v="增加"')}</div>
+        <div class="fields"><label class="f"><span>日期</span><input type="date" id="tcDate" value="${today()}"></label>
+        <div><div class="lbl">數量</div>${stepper(1, 'id="tcQty"', 1)}</div>
+        <label class="f full"><span>用途</span><input id="tcPurpose" list="tcPL" placeholder="例如：教學"></label><datalist id="tcPL"><option value="教學"><option value="期初結餘"><option value="其他"></datalist>
+        <label class="f full"><span>備註</span><input id="tcNote" placeholder="課程名稱、對象"></label></div>
+        <button class="btn pri block" style="margin-top:12px" id="tcAdd">登錄</button></div>
+      <div class="sec-title"><h2>紀錄</h2></div>
+      ${[...st.taviCredit].sort((a, b) => b.date.localeCompare(a.date)).map(x => `<div class="stk"><div class="nm"><b>${esc(isoToMinguo(x.date))}</b> <span class="tag ${x.type === "動用" ? "bad" : "okt"}">${esc(x.type)}</span>
+        <div class="mut small">${esc(x.purpose)}${x.note ? "・" + esc(x.note) : ""}・${esc(shortUser(x.createdBy))}</div></div>
+        <span class="big num ${x.type === "動用" ? "bad" : "ok"}" style="font-size:20px">${x.type === "動用" ? "−" : "＋"}${x.qty}</span>
+        <button class="icon-btn" data-tcdel="${esc(x.id)}" aria-label="刪除這筆" style="color:var(--bad)">${ICON.close}</button></div>`).join("") || `<div class="empty">尚無紀錄</div>`}`);
+  };
+  draw();
+  sh.addEventListener("click", async e => {
+    const c = e.target.closest("#tcType .chip");
+    if (c) { type = c.dataset.v; sh.qa("#tcType .chip").forEach(x => x.setAttribute("aria-pressed", x === c)); return; }
+    if (e.target.closest("#tcAdd")) {
+      const entry = { date: sh.q("#tcDate").value, type, qty: Math.floor(Number(sh.q("#tcQty").value) || 0), purpose: sh.q("#tcPurpose").value.trim(), note: sh.q("#tcNote").value.trim() };
+      if (!entry.date || entry.qty <= 0) return toast("請填日期與數量");
+      const s = taviCreditSummary();
+      if (type === "動用" && entry.qty > s.left && !confirm(`目前剩餘 ${s.left}，動用 ${entry.qty} 會變成負數，確定登錄？`)) return;
+      const r = await call("saveTaviCreditEntry", [entry], "正在登錄…");
+      if (r === FAIL) return;
+      st.taviCredit = r; draw(); render(); toast("已登錄");
+    }
+    const d = e.target.closest("[data-tcdel]");
+    if (d) {
+      if (!confirm("確定刪除這筆紀錄？")) return;
+      const r = await call("deleteTaviCreditEntry", [d.dataset.tcdel], "正在刪除…");
+      if (r === FAIL) return;
+      st.taviCredit = r; draw(); render(); toast("已刪除");
+    }
+  });
+};
+
+/* =========================================================
+   資料載入
+   ========================================================= */
+function applySupply(state, quiet) {
+  if (!state) return;
+  st.supply = state;
+  st.pendSel = {};
+  if (!quiet) render();
+}
+async function loadData() {
+  const d = await call("getInitialData", [], "正在讀取資料…");
+  if (d === FAIL) return;
+  st.email = d.currentUserEmail;
+  st.options = d.options;
+  st.recs = { oh: d.openHeartRecords || [], ecmo: d.ecmoRecords || [], tavi: d.taviRecords || [] };
+  st.taviCredit = (d.misc && d.misc.taviCredit) || [];
+  st.supply = d.supplyState; st.pendSel = {};
+  st.loaded = true;
+  $("brandUser").textContent = st.email;
+  render();
+  if (d.databaseEmpty) $("setupModal").hidden = false;
+}
+
+/* ---------- 登入 ---------- */
+let fbAuth = null, fbA = null;
+function showLogin(msg) { $("loginErr").textContent = msg || ""; $("loginModal").hidden = false; }
+function logout() {
+  if (DEMO) return location.reload();
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  fbA.signOut(fbAuth).finally(() => location.reload());
+}
+function loadGoogleButton() {
+  if (!GCID) return;
+  const sc = document.createElement("script");
+  sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+  sc.onload = () => {
+    google.accounts.id.initialize({
+      client_id: GCID, auto_select: false, cancel_on_tap_outside: true,
+      callback: async r => {
+        $("loginErr").textContent = "";
+        try { await fbA.signInWithCredential(fbAuth, fbA.GoogleAuthProvider.credential(r.credential)); }
+        catch (err) { $("loginErr").textContent = "登入失敗（" + (err.code || err.message || "") + "）"; }
+      }
+    });
+    google.accounts.id.renderButton($("gbtn"), { theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "zh-TW", width: 260 });
+    $("loginFallback").hidden = true;
+  };
+  document.head.appendChild(sc);
+}
+$("popupLogin").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await fbA.signInWithPopup(fbAuth, new fbA.GoogleAuthProvider()); }
+  catch (err) {
+    const c = err.code || ""; if (/popup-closed|cancelled-popup/.test(c)) return;
+    $("loginErr").textContent = /popup-blocked/.test(c) ? "登入視窗被瀏覽器擋住了，請允許彈出視窗後再試" : /network/.test(c) ? "網路連線失敗" : "登入失敗（" + c + "）";
+  }
+};
+async function boot() {
+  setBusy("正在連線…");
+  if (DEMO) {
+    await API.init({ S: DEMO_S, A: {}, fs: {}, auth: {} });
+    API.setUser("demo@example.com");
+    await API.importBackup(demoSeed());
+    VIEW_TITLES.home = "心外統計（示範）"; document.title = "示範－心臟外科個案統計系統";
+    return loadData();
+  }
+  try {
+    const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+    const [{ initializeApp }, A, S] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+    const app = initializeApp(FIREBASE);
+    fbA = A; fbAuth = A.getAuth(app);
+    const fs = S.initializeFirestore(app, { ignoreUndefinedProperties: true });
+    await API.init({ A, S, fs, auth: fbAuth });
+    loadGoogleButton();
+    A.onAuthStateChanged(fbAuth, user => {
+      if (!user) { API.setUser(""); setBusy(false); showLogin(); return; }
+      $("loginModal").hidden = true;
+      API.setUser(user.email);
+      loadData();
+    });
+  } catch (e) {
+    console.error(e); setBusy(false);
+    alert("無法連線到 Firebase，請確認網路後重新整理頁面。");
+  }
+}
+boot();
+
+</script>
+</body>
+</html>
