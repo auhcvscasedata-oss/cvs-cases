@@ -167,7 +167,11 @@ button.item:active{background:var(--soft)}
 .sup .vl{font-size:13px;font-weight:800;color:#3f5160;min-width:40px;text-align:right}
 .sup .auto{font-size:20px;font-weight:900;color:var(--pri3);padding:0 8px}
 
-.run{display:grid;grid-template-columns:1fr 1fr 90px 42px;gap:8px;align-items:end;margin-bottom:8px}
+.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"s e" "m x";gap:8px;align-items:end;margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.run>:nth-child(1){grid-area:s}.run>:nth-child(2){grid-area:e}.run>:nth-child(3){grid-area:m}.run>:nth-child(4){grid-area:x;justify-self:end}
+@media(min-width:600px){.run{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px 44px;grid-template-areas:"s e m x";border-bottom:0;padding-bottom:0;margin-bottom:8px}}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
 .run label>span{font-size:12px}
 .oxy{border:1px dashed #b9c7d3;border-radius:12px;padding:12px;margin-bottom:8px;background:#fcfeff}
 
@@ -1981,7 +1985,7 @@ function runsHtml(F, k, label) {
     ${runs.map((r, i) => `<div class="run"><label class="f"><span>開始</span><input type="time" data-run="${k}" data-i="${i}" data-rf="start" value="${esc(r.start)}"></label>
       <label class="f"><span>結束</span><input type="time" data-run="${k}" data-i="${i}" data-rf="stop" value="${esc(r.stop)}"></label>
       <label class="f"><span>分鐘</span><input type="number" inputmode="numeric" min="0" data-run="${k}" data-i="${i}" data-rf="minutes" value="${esc(r.minutes ?? "")}"></label>
-      <button type="button" class="icon-btn" data-delrun="${k}" data-i="${i}" aria-label="刪除這一段" style="margin-bottom:2px">${ICON.close}</button></div>`).join("")}
+      <button type="button" class="btn danger sm" data-delrun="${k}" data-i="${i}" aria-label="刪除這一段" style="min-height:46px">${ICON.close.replace("<svg", '<svg width="18" height="18"')}刪除</button></div>`).join("")}
     <button type="button" class="btn sm" data-addrun="${k}">＋ 再加一段</button>
     <div class="mut tiny" style="margin-top:6px">填開始與結束會自動算分鐘；也可以直接填分鐘。</div></div>`;
 }
