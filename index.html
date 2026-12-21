@@ -402,8 +402,9 @@ function normalizeCatalog(arr, strict) {
     const name = String(item.name == null ? "" : item.name).trim();
     if (!code && !name) return;
     if (!name) { if (strict) throw new Error("第 " + (i + 1) + " 項（" + code + "）缺少品名。"); return; }
-    const key = code || name;
-    if (seen[key]) { if (strict) throw new Error((code ? "計價碼 " : "品名 ") + key + " 重複，請修正後再儲存。"); return; }
+    // 識別鍵：已有的沿用；同一個計價碼可以有多個品項（例如 ECMO A管、V管），第二個起用「計價碼#品名」
+    const key = String(item.key == null ? "" : item.key).trim() || code || name;
+    if (seen[key]) { if (strict) throw new Error("「" + name + "」（" + (code || "無計價碼") + "）重複，請修正後再儲存。"); return; }
     seen[key] = true;
     const mode = String(item.mode == null ? "" : item.mode).trim();
     const scope = String(item.scope == null ? "" : item.scope).trim();
@@ -2341,10 +2342,18 @@ function openCatalogItem(item, after, scope) {
     D.variants = String(D.variants).split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
     D.linked = String(D.linked).split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
     D.splitUse = pmv !== ""; D.surplusOnly = pmv === "surplus";
-    const key = D.code || D.name;
     const list = JSON.parse(JSON.stringify(st.supply.catalog));
-    if (isNew) { if (list.some(x => x.key === key)) return toast((D.code ? "計價碼 " : "品名 ") + key + " 已經存在"); list.push(D); }
-    else { const i = list.findIndex(x => x.key === item.key); D.code = item.code; list[i] = D; }
+    if (isNew) {
+      let key = D.code || D.name;
+      const same = list.find(x => x.key === key || (D.code && x.code === D.code));
+      if (same) {
+        if (!D.code || same.name === D.name) return toast("「" + D.name + "」已經存在，請換一個品名");
+        if (!confirm(`計價碼 ${D.code} 已經用在「${same.name}」。\n\n要再建一個同計價碼的品項「${D.name}」嗎？兩個品項的庫存與叫貨會分開計算。`)) return;
+        key = D.code + "#" + D.name;
+        if (list.some(x => x.key === key)) return toast("「" + D.name + "」已經存在，請換一個品名");
+      }
+      D.key = key; list.push(D);
+    } else { const i = list.findIndex(x => x.key === item.key); D.code = item.code; D.key = item.key; list[i] = D; }
     if (await save(list)) toast("品項已儲存");
   };
   const del = sh.q("[data-del]");
