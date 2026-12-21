@@ -1910,6 +1910,7 @@ function openCaseForm(t, rec) {
       if (u.used !== undefined && u.used !== null) pk.used[k] = (pk.used[k] || 0) + (Number(u.used) || 0);
     });
     else applyDefaults(t, pk);
+    syncLinked(pk);   // 事後才設定的連動碼，重新存檔時會補記
   }
   const sh = openSheet({
     title: (isNew ? "新增 " : "編輯 ") + TYPES[t].label + " 病例",
@@ -2124,7 +2125,7 @@ async function saveCase(sh) {
 function focusField(sh, k) { const el = sh.q(`[data-fk=${k}]`); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }
 
 /* ---------- 耗材點選 ---------- */
-function linkedTargets() { const s = new Set(); st.supply.catalog.filter(x => x.active).forEach(x => (x.linked || []).forEach(c => s.add(c))); return s; }
+function linkedTargets() { const s = new Set(); st.supply.catalog.filter(x => x.active).forEach(x => (x.linked || []).forEach(c => s.add(parseLink(c).key))); return s; }
 function pickerItems(t, pk) {
   const scope = TYPES[t].scope, hidden = linkedTargets();
   const oxy = new Set(t === "ecmo" ? (st.options.oxygenatorCode || []) : []);
@@ -2142,10 +2143,17 @@ function applyDefaults(t, pk) {
   d.forEach(x => { const k = sk(x.key, ""); if (!(pk.draft[k] > 0)) pk.draft[k] = 1; syncLinked(pk, x); });
   return d.length;
 }
-function syncLinked(pk, item) {
-  if (!(item.linked || []).length) return;
-  const total = Object.keys(pk.draft).filter(s => parseSk(s).key === item.key).reduce((a, s) => a + (Number(pk.draft[s]) || 0), 0);
-  item.linked.forEach(c => { const k = sk(c, ""); if (total > 0) pk.draft[k] = total; else delete pk.draft[k]; });
+/* 連動計價碼：寫法「1319003」或「1319003:A」（冒號後面是規格）。
+   同一個連動碼可以被好幾個品項連動（A管、V管），數量＝所有連動到它的品項數量加總。 */
+const parseLink = c => { const i = String(c).search(/[:：]/); return i < 0 ? { key: String(c).trim(), variant: "" } : { key: String(c).slice(0, i).trim(), variant: String(c).slice(i + 1).trim() }; };
+function syncLinked(pk) {
+  const totals = {}, codes = new Set();
+  st.supply.catalog.filter(x => x.active && (x.linked || []).length).forEach(x => {
+    const n = Object.keys(pk.draft).filter(s => parseSk(s).key === x.key).reduce((a, s) => a + (Number(pk.draft[s]) || 0), 0);
+    x.linked.forEach(c => { const l = parseLink(c); codes.add(l.key); const k = sk(l.key, l.variant); totals[k] = (totals[k] || 0) + n; });
+  });
+  Object.keys(pk.draft).forEach(k => { if (codes.has(parseSk(k).key) && !(k in totals)) delete pk.draft[k]; });
+  Object.keys(totals).forEach(k => { if (totals[k] > 0) pk.draft[k] = totals[k]; else delete pk.draft[k]; });
 }
 const itemUsed = (pk, item) => Object.keys(pk.draft).some(s => parseSk(s).key === item.key && pk.draft[s] > 0) || Object.keys(pk.used).some(s => parseSk(s).key === item.key && pk.used[s] > 0);
 function oxyAutoHtml(F) {
@@ -2157,7 +2165,7 @@ function oxyAutoHtml(F) {
 function supCard(pk, item) {
   const variants = (item.variants || []).length ? [...item.variants] : [""];
   [...Object.keys(pk.draft), ...Object.keys(pk.used)].forEach(s => { const v = parseSk(s); if (v.key === item.key && !variants.includes(v.variant)) variants.push(v.variant); });
-  const codeLine = [item.code, ...(item.linked || [])].filter(Boolean).join(" + ");
+  const codeLine = [item.code, ...(item.linked || []).map(c => { const l = parseLink(c); return l.key + (l.variant ? " " + l.variant : ""); })].filter(Boolean).join(" + ");
   let surplus = "";
   if (item.surplusOnly) {
     const cur = st.supply.stock.filter(e => e.key === item.key).reduce((a, e) => a + (Number(e.stock) || 0), 0);
@@ -2309,7 +2317,7 @@ function openCatalogItem(item, after, scope) {
       <label class="f full"><span>類別</span><select data-d="category">${[...new Set([...CATALOG_CATEGORIES, D.category])].map(c => `<option ${c === D.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <div class="full"><div class="lbl">出現在哪一頁</div><div class="chips" data-g="scope">${["OPEN HEART", "ECMO", "TAVI", "共用"].map(v => chip(v, D.scope === v, `data-v="${v}"`)).join("")}</div></div>
       <label class="f full"><span>規格選項（用頓號分隔，例如 22Fr、24Fr）</span><input data-d="variants" value="${esc(D.variants.join("、"))}"></label>
-      <label class="f full"><span>連動計價碼（登錄時一起記，例如英弗梅）</span><input data-d="linked" value="${esc(D.linked.join("、"))}"></label>
+      <label class="f full"><span>連動計價碼（登錄時一起記；要指定規格就寫「1319003:A」）</span><input data-d="linked" value="${esc(D.linked.join("、"))}"></label>
       <div class="full"><div class="lbl">供應方式</div><div class="chips" data-g="mode">${[["", "未標示"], ["寄", "寄"], ["購", "購"]].map(([v, l]) => chip(l, D.mode === v, `data-v="${v}"`)).join("")}</div></div>
       <label class="f"><span>單位</span><input data-d="unit" value="${esc(D.unit)}"></label>
       <div class="full"><div class="lbl">計價方式</div><div class="chips" data-g="pm">${[["", "一般"], ["split", "計價≠實用"], ["surplus", "只記溢貨（不叫貨）"]].map(([v, l]) => chip(l, pm === v, `data-v="${v}"`)).join("")}</div>
